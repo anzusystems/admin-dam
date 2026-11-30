@@ -78,9 +78,13 @@ function isDamAssetSearch(url: string): boolean {
   return url.startsWith(`${CORE_DAM_API}/asset/licence/`) && url.includes('/search?')
 }
 
+function damPicker(page: Page): Locator {
+  return page.locator('.v-overlay--active').filter({ has: page.locator('.subject-select__actions') })
+}
+
 /** Filters the picker by asset id so the pick does not depend on list order. */
 async function pickDamAsset(page: Page, assetId: string): Promise<void> {
-  const picker = page.locator('.v-overlay--active').filter({ has: page.locator('.subject-select__actions') })
+  const picker = damPicker(page)
   const idFilter = picker.getByRole('textbox', { name: 'Id', exact: true })
   const filtered = page.waitForResponse(
     (response) => isDamAssetSearch(response.url()) && response.url().includes(assetId)
@@ -103,7 +107,8 @@ export async function embedDamMedia(page: Page, kind: DamMediaKind, assetId: str
     .getByRole('dialog')
     .filter({ hasText: kind === 'audio' ? 'Audio' : 'Video' })
     .last()
-  await dialog.getByRole('button', { name: kind === 'audio' ? 'Vybrať audio' : 'Vybrať video' }).click()
+  // A new embed opens the DAM picker by itself, over the dialog; its "Vybrať" button is for picking again.
+  await expect(damPicker(page)).toBeVisible()
   await pickDamAsset(page, assetId)
   const confirm = dialog.getByRole('button', { name: 'Potvrdiť' })
   await expect(dialog.getByText(assetId)).toBeVisible()
