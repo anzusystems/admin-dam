@@ -116,10 +116,12 @@ export async function openMassOperations(page: Page): Promise<void> {
 /** Labels of the mass operations fields that carry no `data-cy` of their own. */
 const MASS_FIELD_LABEL: Record<string, string> = {
   keywords: 'Kľúčové slová',
-  authors: 'Autori',
 }
 
 function massRow(page: Page, field: string): Locator {
+  // The authors are in common-admin's sources and authors row, not in a `.v-row`, with the sources beside them when
+  // those are on: their part holds the field, its "+" and its mass buttons.
+  if (field === 'authors') return massSidebar(page).locator('.a-dam-sources-authors__authors')
   const rows = massSidebar(page).locator('.v-row')
   const label = MASS_FIELD_LABEL[field]
   return label

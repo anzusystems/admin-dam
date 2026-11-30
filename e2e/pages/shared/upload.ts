@@ -126,13 +126,24 @@ export async function uploadAndDescribe(page: Page, file: string, assetName?: st
   await waitForUpload(page)
   await page.locator('[data-cy="button-add-description"]').click()
   if (assetName) {
-    await page.locator('.v-overlay--active .v-field__input').first().fill(assetName)
+    // The title by its field: the form starts with the fields the ext system pins (on staging the description),
+    // and an image keeps the title behind "Zobraziť viac detailov".
+    const title = page.locator('.v-overlay--active [data-cy="custom-field-title"]').filter({ visible: true }).first()
+    const showMore = page
+      .locator('.v-overlay--active')
+      .getByRole('button', { name: /^Zobraziť viac/ })
+      .first()
+    await expect(title.or(showMore).first()).toBeVisible({ timeout: 30000 })
+    if (!(await title.isVisible())) await showMore.click()
+    await title.locator('textarea').first().fill(assetName)
   }
   // The button waits for the row's metadata, which arrives only once core-dam has processed the file;
   // for audio and video on staging that is at times well past the upload itself.
   const saveAndClose = page.locator('.v-overlay--active .v-btn').filter({ hasText: 'Uložiť a ukončiť' })
   await expect(saveAndClose).toBeEnabled({ timeout: 90000 })
   await saveAndClose.click()
+  // The overlay closes once the metadata is saved; a navigation before that drops the save.
+  await expect(saveAndClose).toBeHidden({ timeout: 30000 })
   return id
 }
 

@@ -136,8 +136,15 @@ export async function addNewKeyword(page: Page, name: string): Promise<string> {
   return id
 }
 
+/**
+ * The "+" of the authors field itself, not the first one of the row: with sources on, the sources field has its own
+ * in front of it, and an author created there is a source and goes to that field.
+ */
 export async function addNewAuthor(page: Page, name: string): Promise<string> {
-  await visibleCy(page, 'add-author').click()
+  await metadataField(page, 'authors')
+    .locator('xpath=ancestor::div[.//*[@data-cy="add-author"]][1]')
+    .locator('[data-cy="add-author"]')
+    .click()
   const dialog = page.getByRole('dialog').filter({ has: page.locator('[data-cy="author-name"]') })
   await dialog.locator('[data-cy="author-name"] input').fill(name)
   const created = createdId(page, 'author')
