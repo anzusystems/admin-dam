@@ -24,7 +24,7 @@ const router = useRouter()
 const { t } = useI18n()
 
 // Filters the three shared ones do not cover.
-// `memberOf`, as in cms: `/adm/users` ignores `custom`, which only the old `/adm/v1/anzu-user` list read.
+// `memberOf`: `/adm/users` ignores `custom`.
 const filterFields = [
   {
     name: 'lastName' as const,
@@ -54,7 +54,7 @@ const breadcrumbs = defineBreadcrumbs(() => [{ title: t('breadcrumb.anzuUser.lis
   <ACard>
     <VCardText>
       <!-- This is the owning system's own list, so the buttons are gated with `<Acl>`. -->
-      <!-- Sorted by `createdAt`, as 2.5.0 was: dam ids come from the SSO, not in creation order. -->
+      <!-- `createdAt`: dam ids come from the SSO, not in creation order. -->
       <AAnzuUserDatatable
         :client="damClient"
         system="dam"

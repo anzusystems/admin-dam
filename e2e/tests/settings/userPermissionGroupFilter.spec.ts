@@ -4,12 +4,6 @@ import { ADMIN_SUITE } from '@pages/shared/constants'
 import { columnValues, datatable, waitForTableLoad } from '@pages/shared/datatable'
 import { coreDamUrl } from '@pages/shared/urls'
 
-/**
- * The user list filtered by a permission group shows that group's members only. 2.5.0 listed users from
- * `/adm/v1/anzu-user`, which read `filter_custom[permissionGroups]`; 3.0 lists them from `/adm/users`, which answers
- * the same question with `filter_memberOf[permissionGroups]` and ignores the `custom` one, so the filter showed every
- * user. The group and its members are read from the API, so the spec follows the environment's data.
- */
 interface UserRow {
   id: number
   permissionGroups?: (number | string)[]
@@ -60,8 +54,7 @@ test.describe(`${ADMIN_SUITE} - User list permission group filter`, () => {
     ).toEqual([])
     expect(shownIds.length).toBe(Math.min(memberIds.size, 25))
 
-    // The list is an infinite one: its `totalCount` is the look-ahead `limit + offset + 1` (26) for any non-empty
-    // page, so the footer must count from `hasNextPage`, not from it.
+    // An infinite list's `totalCount` is a look-ahead (`limit + offset + 1`); the footer must use `hasNextPage`.
     if (memberIds.size <= 25) {
       const table = datatable(page, '/users')
       expect((await table.summary()).replace(/\s+/g, ' ').trim()).toBe(`1 - ${memberIds.size} od ${memberIds.size}`)

@@ -5,10 +5,6 @@ import { ADMIN_SUITE } from '@pages/shared/constants'
 import { datatable, ORDERING, waitForTableLoad } from '@pages/shared/datatable'
 import { coreDamUrl } from '@pages/shared/urls'
 
-/**
- * The user list sorts by `createdAt`, as 2.5.0 did. 3.0 draws it with the library's shared list, which sorted by `id`,
- * and dam ids come from the SSO, not in creation order, so `Najnovšie` did not show the newest users first.
- */
 test.describe(`${ADMIN_SUITE} - User list ordering`, () => {
   test.beforeEach(async ({ page }) => {
     await prepareUser(page)
