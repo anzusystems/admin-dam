@@ -24,7 +24,7 @@ const router = useRouter()
 const { t } = useI18n()
 
 // Filters the three shared ones do not cover.
-// `custom` instead of cms's `memberOf`: same question, different query per backend.
+// `memberOf`, as in cms: `/adm/users` ignores `custom`, which only the old `/adm/v1/anzu-user` list read.
 const filterFields = [
   {
     name: 'lastName' as const,
@@ -35,7 +35,7 @@ const filterFields = [
     // The filter's subject is the library's `common.anzuUser`, which has no key for this one.
     titleT: 'coreDam.user.model.lastName',
   },
-  { name: 'permissionGroups' as const, default: [], type: 'string', variant: 'custom' },
+  { name: 'permissionGroups' as const, default: [], type: 'string', variant: 'memberOf' },
 ] satisfies readonly MakeFilterOption[]
 
 const breadcrumbs = defineBreadcrumbs(() => [{ title: t('breadcrumb.anzuUser.list'), routeName: '/(coreDam)/users' }])
@@ -54,9 +54,11 @@ const breadcrumbs = defineBreadcrumbs(() => [{ title: t('breadcrumb.anzuUser.lis
   <ACard>
     <VCardText>
       <!-- This is the owning system's own list, so the buttons are gated with `<Acl>`. -->
+      <!-- Sorted by `createdAt`, as 2.5.0 was: dam ids come from the SSO, not in creation order. -->
       <AAnzuUserDatatable
         :client="damClient"
         system="dam"
+        ordering-variant="createdAt"
         :entity="damUserSystemDescriptor.entity"
         :end-point="damUserSystemDescriptor.endpoints.list"
         :can-update="can(ACL.DAM_USER_UPDATE)"
