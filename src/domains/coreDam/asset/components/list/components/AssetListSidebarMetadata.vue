@@ -160,7 +160,8 @@ watch(
 <template>
   <VNavigationDrawer
     v-model="sidebarRight"
-    permanent
+    disable-resize-watcher
+    mobile-breakpoint="md"
     location="right"
     :width="300"
   >

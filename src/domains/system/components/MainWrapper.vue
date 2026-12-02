@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
     >
       <slot name="second-bar">
         <div class="d-flex flex-column w-100 px-1 align-center">
-          <div class="d-flex justify-space-between w-100 align-center">
+          <div class="d-flex justify-space-between w-100 align-center overflow-x-auto">
             <div class="d-flex align-center">
               <VBtn
                 :aria-label="t('coreDam.asset.list.filterToggle')"
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </VAppBar>
-    <VMain style="height: 100vh">
+    <VMain style="height: 100dvh">
       <VContainer
         class="pa-3 h-100 overflow-y-auto"
         fluid

@@ -75,7 +75,7 @@ const activeDisplayText = computed(() => currentListView.value?.name || currentA
 const uploadLicenceText = (uploadLicence: IntegerIdNullable) => {
   if (isNull(uploadLicence)) return t('system.mainBar.listViewSwitch.readOnly')
   return t('system.mainBar.listViewSwitch.uploadsTo', {
-    licence: getCachedAssetLicence(uploadLicence)?.name || uploadLicence,
+    licence: getCachedAssetLicence(uploadLicence)?.name ?? '',
   })
 }
 

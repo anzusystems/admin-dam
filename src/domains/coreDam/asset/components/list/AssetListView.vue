@@ -211,14 +211,14 @@ onUnmounted(() => {
       </VBtn>
       <VDivider
         vertical
-        class="mx-1 my-2 hidden-xs"
+        class="mx-1 my-2"
       />
       <AssetToolbarSorting />
       <VDivider
         vertical
-        class="mx-1 my-2 hidden-xs"
+        class="mx-1 my-2"
       />
-      <GridViewToggle class="hidden-xs" />
+      <GridViewToggle />
       <VDivider
         vertical
         class="mx-1 my-2"

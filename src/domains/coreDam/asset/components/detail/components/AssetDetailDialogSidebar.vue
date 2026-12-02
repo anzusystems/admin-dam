@@ -76,7 +76,7 @@ const isTtsAudio = computed(() => ttsAudio.value)
 
 <template>
   <div class="sidebar-info d-flex w-100 h-100 flex-column">
-    <div class="w-100 d-flex flex-column">
+    <div class="w-100 h-100 d-flex flex-column">
       <VTabs
         v-model="activeTab"
         show-arrows
