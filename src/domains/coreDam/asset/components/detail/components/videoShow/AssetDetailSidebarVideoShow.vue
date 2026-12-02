@@ -10,7 +10,7 @@ import VideoShowEpisodeNewDialog from '@/domains/coreDam/asset/components/detail
 import { useAssetDetailStore } from '@/domains/coreDam/asset/store/assetDetailStore'
 import { useCachedVideoShows } from '@/domains/coreDam/videoShow/composables/cachedVideoShow'
 import { useFetchVideoShowEpisodeListByAsset } from '@/domains/coreDam/videoShowEpisode/api/videoShowEpisodeApi'
-import { useVideoShowEpisodeListFilter } from '@/domains/coreDam/videoShowEpisode/filter/VideoShowEpisodeFilter'
+import { useVideoShowEpisodeWidgetFilter } from '@/domains/coreDam/videoShowEpisode/filter/VideoShowEpisodeFilter'
 import type { VideoShowEpisode } from '@/domains/coreDam/videoShowEpisode/types/VideoShowEpisode'
 import { ACL } from '@/domains/system/auth/auth'
 
@@ -30,7 +30,7 @@ const { t } = useI18n()
 const assetDetailStore = useAssetDetailStore()
 const { pagination } = usePagination('position')
 provide(DatatablePaginationKey, pagination)
-const { filterConfig, filterData } = useVideoShowEpisodeListFilter()
+const { filterConfig, filterData } = useVideoShowEpisodeWidgetFilter()
 
 const showPagination = computed(
   () => !(pagination.value.page === 1 && pagination.value.currentViewCount < pagination.value.rowsPerPage)

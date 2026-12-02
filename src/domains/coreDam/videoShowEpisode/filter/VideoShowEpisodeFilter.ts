@@ -36,3 +36,11 @@ export function useVideoShowEpisodeListFilter() {
     subject: ENTITY,
   })
 }
+
+// Its own store: the episodes of an asset's detail must not take the episode list's filter.
+export function useVideoShowEpisodeWidgetFilter() {
+  return createFilter(filterFieldsList, createFilterStore(filterFieldsList), {
+    system: SYSTEM_CORE_DAM,
+    subject: ENTITY,
+  })
+}

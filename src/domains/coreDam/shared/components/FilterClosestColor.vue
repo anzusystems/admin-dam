@@ -2,6 +2,8 @@
 import {
   FilterConfigKey,
   FilterDataKey,
+  FilterSelectedKey,
+  FilterSubmitResetCounterKey,
   arrayItemToggle,
   cloneDeep,
   isArray,
@@ -9,7 +11,7 @@ import {
   useDamConfigStore,
 } from '@anzusystems/common-admin'
 import { storeToRefs } from 'pinia'
-import { computed, inject } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { pickTextColorBasedOnBgColor } from '@/shared/utils/colors'
@@ -26,7 +28,9 @@ const props = withDefaults(
 
 const filterConfig = inject(FilterConfigKey)
 const filterData = inject(FilterDataKey)
-if (isUndefined(filterConfig) || isUndefined(filterData)) {
+const filterSelected = inject(FilterSelectedKey)
+const submitResetCounter = inject(FilterSubmitResetCounterKey)
+if (isUndefined(filterConfig) || isUndefined(filterData) || isUndefined(filterSelected)) {
   throw new Error('Incorrect provide/inject config.')
 }
 
@@ -83,6 +87,26 @@ const label = computed(() => {
   const titleT = filterConfig.fields[props.name].titleT
   return titleT ? t(titleT) : undefined
 })
+
+const updateSelected = () => {
+  const colors = (isArray(value.value) ? value.value : [value.value]).filter((color) => color.length > 0)
+  if (colors.length === 0) {
+    filterSelected.value.delete(props.name)
+    return
+  }
+  const colorSet = damPrvConfig.value.colorSet
+  filterSelected.value.set(
+    props.name,
+    colors.map((color) => {
+      const key = Object.keys(colorSet).find((colorKey) => colorSet[colorKey] === color)
+      return { title: key ? colorName(key) : color, value: color }
+    })
+  )
+}
+
+watch([() => filterData[props.name], () => damPrvConfig.value.colorSet], updateSelected, { immediate: true })
+// A reset drops the chips, and a value it leaves unchanged runs no watcher.
+if (submitResetCounter) watch(submitResetCounter, updateSelected)
 </script>
 
 <template>
