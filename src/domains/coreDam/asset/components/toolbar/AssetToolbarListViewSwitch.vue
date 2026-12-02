@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ADialogToolbar, isNull, useAlerts, useDamConfigStore } from '@anzusystems/common-admin'
+import { ADialogToolbar, isNull, useAlerts } from '@anzusystems/common-admin'
 import type {
   DamAssetLicence,
   DamCurrentUserDto,
@@ -7,17 +7,12 @@ import type {
   IntegerId,
   IntegerIdNullable,
 } from '@anzusystems/common-admin'
-import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 
 import AssetToolbarExtSystemLicenceDialog from '@/domains/coreDam/asset/components/toolbar/AssetToolbarExtSystemLicenceDialog.vue'
-import {
-  licenceSelectionAllowed,
-  useCurrentAssetLicence,
-  useCurrentExtSystem,
-} from '@/domains/coreDam/asset/composables/currentExtSystem'
+import { useCurrentAssetLicence, useCurrentExtSystem } from '@/domains/coreDam/asset/composables/currentExtSystem'
 import { leaveAfterAsking, uploadsRunning } from '@/domains/coreDam/asset/composables/uploadsRunning'
 import { useAssetDetailStore } from '@/domains/coreDam/asset/store/assetDetailStore'
 import { useUploadQueuesStore } from '@/domains/coreDam/asset/store/uploadQueuesStore'
@@ -53,16 +48,6 @@ const { execute: fetchExtSystem } = useFetchExtSystem()
 
 const currentExtSystem = ref<DamExtSystem | undefined>(undefined)
 const currentAssetLicence = ref<DamAssetLicence | undefined>(undefined)
-
-const { damPrvConfig } = storeToRefs(useDamConfigStore())
-
-// Without the licence selection the DAM config decides the licence, so the scope would ignore a picked one.
-const availableLicences = computed(() => {
-  if (!licenceSelectionAllowed(damPrvConfig.value.settings)) return []
-  return (
-    currentUser.value?.resolvedAssetLicences.filter((licence) => licence.extSystem === currentExtSystemId.value) ?? []
-  )
-})
 
 const availableListViews = computed(
   () => currentUser.value?.listViews.filter((view) => view.extSystem === currentExtSystemId.value) ?? []
@@ -203,9 +188,12 @@ onMounted(async () => {
         class="mx-1 pl-2 pr-1 pl-sm-3 pr-sm-2"
         rounded="pill"
         :height="34"
-        :prepend-icon="isNull(currentListViewId) ? 'mdi-key' : undefined"
+        prepend-icon="mdi-layers-outline"
         v-bind="props"
       >
+        <span class="d-none d-sm-inline font-weight-regular">
+          {{ t('system.mainBar.listViewSwitch.searchIn') }}:&nbsp;
+        </span>
         {{ activeDisplayText }}
         <VIcon icon="mdi-chevron-down" />
         <VTooltip
@@ -218,7 +206,7 @@ onMounted(async () => {
     </template>
     <VList>
       <template v-if="availableListViews.length > 0">
-        <VListSubheader>{{ t('system.mainBar.listViewSwitch.listViews') }}</VListSubheader>
+        <VListSubheader>{{ t('system.mainBar.listViewSwitch.searchWhere') }}</VListSubheader>
         <VListItem
           v-for="listView in availableListViews"
           :key="listView.id"
@@ -229,14 +217,6 @@ onMounted(async () => {
         />
         <VDivider />
       </template>
-      <VListSubheader>{{ t('system.mainBar.listViewSwitch.licences') }}</VListSubheader>
-      <VListItem
-        v-for="licence in availableLicences"
-        :key="licence.id"
-        :active="isNull(currentListViewId) && licence.id === currentAssetLicenceId"
-        :title="licence.name"
-        @click.stop="onSelectLicence(licence.id)"
-      />
       <VListItem
         :title="t('system.mainBar.listViewSwitch.changeLicence')"
         data-cy="button-switch-licence"

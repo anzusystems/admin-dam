@@ -52,8 +52,16 @@ export function filterField(page: Page, label: string): Locator {
     .first()
 }
 
+/** The "Ďalšie filtre" panel starts collapsed and holds all but the main filters. */
+async function expandMoreFilters(page: Page): Promise<void> {
+  const title = filterDrawer(page).getByRole('button', { name: 'Ďalšie filtre' })
+  if ((await title.getAttribute('aria-expanded')) === 'true') return
+  await title.click()
+}
+
 /** Nothing is sent until the filter is submitted. */
 export async function fillFilter(page: Page, label: string, value: string): Promise<void> {
+  await expandMoreFilters(page)
   await filterField(page, label).locator('input').first().fill(value)
 }
 
@@ -62,6 +70,7 @@ export async function fillFilter(page: Page, label: string, value: string): Prom
  * would swallow the next click, so it is closed with Escape.
  */
 export async function chooseFilterOption(page: Page, label: string, option: string): Promise<void> {
+  await expandMoreFilters(page)
   await filterField(page, label).click()
   const item = page
     .locator('.v-overlay--active .v-list-item')
@@ -70,6 +79,11 @@ export async function chooseFilterOption(page: Page, label: string, option: stri
   await expect(item, `option "${option}" of filter "${label}"`).toBeVisible({ timeout: 15000 })
   await item.click()
   await page.keyboard.press('Escape')
+}
+
+/** Click one of the created-at interval's quick options ("1 deň", "7 dní", "28 dní"). */
+export async function chooseCreatedAtQuickOption(page: Page, option: string): Promise<void> {
+  await filterDrawer(page).getByRole('button', { name: option, exact: true }).click()
 }
 
 /**
@@ -102,6 +116,7 @@ export function colourSwatch(page: Page, colour: string): Locator {
 
 /** The hex is read back from the swatch itself so no assertion hardcodes the palette. */
 export async function pickColourSwatch(page: Page, colour: string): Promise<string> {
+  await expandMoreFilters(page)
   const swatch = colourSwatch(page, colour)
   await swatch.click()
   await expect(swatch.locator('.mdi-check')).toBeVisible()

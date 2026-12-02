@@ -7,7 +7,7 @@ export const GridView = {
 } as const
 
 export type GridViewType = (typeof GridView)[keyof typeof GridView]
-export const GridViewDefault = GridView.Masonry
+export const GridViewDefault = GridView.Thumbnail
 
 const gridView = ref<GridViewType>(GridViewDefault)
 

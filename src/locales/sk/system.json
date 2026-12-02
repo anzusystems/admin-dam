@@ -74,8 +74,8 @@
     },
     "listViewSwitch": {
       "title": "Výber a licencia",
-      "listViews": "Výbery",
-      "licences": "Licencie",
+      "searchWhere": "Kde hľadať fotky",
+      "searchIn": "Hľadať v",
       "changeLicence": "Zmeniť licenciu…",
       "uploadsTo": "Nahráva do: {licence}",
       "readOnly": "Len na čítanie"

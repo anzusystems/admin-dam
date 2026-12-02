@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ADamAssetImage } from '@anzusystems/common-admin'
 import type { DocId } from '@anzusystems/common-admin'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useAssetItemActions } from '@/domains/coreDam/asset/components/list/composables/assetItemActions'
@@ -31,6 +32,12 @@ const IMAGE_HEIGHT = 200
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const { asset, assetType, assetStatus, imageProperties, licenceBadge, sourceBadges } = useAssetItemActions(props.item)
 
+const aspectRatioStyle = computed(() => {
+  const width = props.item.asset.assetFileProperties?.width ?? 0
+  const height = props.item.asset.assetFileProperties?.height ?? 0
+  return width > 0 && height > 0 ? { '--asset-ratio': width / height } : undefined
+})
+
 const showDetail = () => {
   emit('showDetail', { assetId: asset.value.id, index: props.index })
 }
@@ -53,6 +60,7 @@ const selectMultiple = () => {
   <div
     class="dam-image-grid__item"
     :class="{ 'dam-image-grid__item--active': item.active, 'dam-image-grid__item--selected': item.selected }"
+    :style="aspectRatioStyle"
     @click.stop.exact="onItemClick"
     @dblclick.stop.exact="showDetail"
     @click.ctrl.stop="toggleSelected"

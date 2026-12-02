@@ -104,8 +104,8 @@ onBeforeUnmount(() => {
     >
       <slot name="second-bar">
         <div class="d-flex flex-column w-100 px-1 align-center">
-          <div class="d-flex justify-space-between w-100 align-center overflow-x-auto">
-            <div class="d-flex align-center">
+          <div class="d-flex w-100 align-center overflow-x-auto">
+            <div class="d-flex flex-1-1-0 align-center">
               <VBtn
                 :aria-label="t('coreDam.asset.list.filterToggle')"
                 :aria-expanded="sidebarLeft"
@@ -130,8 +130,10 @@ onBeforeUnmount(() => {
               </VBtn>
               <slot name="second-bar-left" />
             </div>
-
             <div class="d-flex align-center">
+              <slot name="second-bar-middle" />
+            </div>
+            <div class="d-flex flex-1-1-0 justify-end align-center">
               <slot name="second-bar-right" />
               <VBtn
                 :aria-label="t('coreDam.asset.list.infoToggle')"

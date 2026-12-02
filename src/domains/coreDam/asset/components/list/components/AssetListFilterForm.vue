@@ -5,10 +5,12 @@ import {
   ADamUserFilterRemoteAutocomplete,
   AFilterBooleanSelect,
   AFilterInteger,
+  AFilterMore,
   AFilterString,
   AFilterTimeInterval,
   AFilterValueObjectOptionsSelect,
   FilterDataKey,
+  TimeIntervalQuickOptions,
 } from '@anzusystems/common-admin'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,25 +43,11 @@ const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asse
   </VRow>
   <VRow>
     <VCol>
-      <AFilterString
-        name="assetAndMainFileIds"
-        :hint="idHint"
-      />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <ADamKeywordFilterRemoteAutocomplete
-        name="keywordIds"
-        :ext-system="currentExtSystemId"
-      />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <ADamAuthorFilterRemoteAutocomplete
-        name="authorIds"
-        :ext-system="currentExtSystemId"
+      <AFilterTimeInterval
+        name-from="createdAtFrom"
+        name-until="createdAtUntil"
+        :allowed="allowedTimeIntervalValuesSubject"
+        :quick-options="TimeIntervalQuickOptions"
       />
     </VCol>
   </VRow>
@@ -74,176 +62,193 @@ const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asse
   </VRow>
   <VRow>
     <VCol>
-      <ADamUserFilterRemoteAutocomplete name="createdByIds" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterValueObjectOptionsSelect
-        name="type"
-        :items="assetTypeOptions"
+      <ADamAuthorFilterRemoteAutocomplete
+        name="authorIds"
+        :ext-system="currentExtSystemId"
       />
     </VCol>
   </VRow>
   <VRow>
     <VCol>
-      <AFilterBooleanSelect name="inPodcast" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterBooleanSelect name="fromRss" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterBooleanSelect name="ttsAudio" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterValueObjectOptionsSelect
-        name="status"
-        :items="assetStatusOptions"
+      <ADamKeywordFilterRemoteAutocomplete
+        name="keywordIds"
+        :ext-system="currentExtSystemId"
       />
     </VCol>
   </VRow>
   <VRow>
     <VCol>
-      <AFilterBooleanSelect name="mainFileSingleUse" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterBooleanSelect name="mainFileInternal" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterBooleanSelect name="described" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterBooleanSelect name="visible" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterBooleanSelect name="generatedBySystem" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AssetSlotsFilter name="slotNames" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <DistributionServiceNameFilter name="distributedInServices" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <FilterClosestColor name="closestMostDominantColor" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterValueObjectOptionsSelect
-        name="orientation"
-        :items="imageOrientationOptions"
+      <AFilterString
+        name="assetAndMainFileIds"
+        :hint="idHint"
       />
     </VCol>
   </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="pixelSizeFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="pixelSizeUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="widthFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="widthUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="heightFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="heightUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="ratioWidthFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="ratioWidthUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="ratioHeightFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="ratioHeightUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="rotationFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="rotationUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="durationFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="durationUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="bitrateFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="bitrateUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterInteger name="slotsCountFrom" />
-    </VCol>
-    <VCol>
-      <AFilterInteger name="slotsCountUntil" />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterTimeInterval
-        name-from="createdAtFrom"
-        name-until="createdAtUntil"
-        :allowed="allowedTimeIntervalValuesSubject"
-      />
-    </VCol>
-  </VRow>
-  <VRow>
-    <VCol>
-      <AFilterTimeInterval
-        name-from="uploadedAtFrom"
-        name-until="uploadedAtUntil"
-        :allowed="allowedTimeIntervalValuesSubject"
-      />
-    </VCol>
-  </VRow>
+  <AFilterMore>
+    <VRow>
+      <VCol>
+        <ADamUserFilterRemoteAutocomplete name="createdByIds" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterValueObjectOptionsSelect
+          name="type"
+          :items="assetTypeOptions"
+        />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="inPodcast" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="fromRss" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="ttsAudio" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterValueObjectOptionsSelect
+          name="status"
+          :items="assetStatusOptions"
+        />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="mainFileSingleUse" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="mainFileInternal" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="described" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="visible" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterBooleanSelect name="generatedBySystem" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AssetSlotsFilter name="slotNames" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <DistributionServiceNameFilter name="distributedInServices" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <FilterClosestColor name="closestMostDominantColor" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterValueObjectOptionsSelect
+          name="orientation"
+          :items="imageOrientationOptions"
+        />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="pixelSizeFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="pixelSizeUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="widthFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="widthUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="heightFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="heightUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="ratioWidthFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="ratioWidthUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="ratioHeightFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="ratioHeightUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="rotationFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="rotationUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="durationFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="durationUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="bitrateFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="bitrateUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterInteger name="slotsCountFrom" />
+      </VCol>
+      <VCol>
+        <AFilterInteger name="slotsCountUntil" />
+      </VCol>
+    </VRow>
+    <VRow>
+      <VCol>
+        <AFilterTimeInterval
+          name-from="uploadedAtFrom"
+          name-until="uploadedAtUntil"
+          :allowed="allowedTimeIntervalValuesSubject"
+        />
+      </VCol>
+    </VRow>
+  </AFilterMore>
 </template>
