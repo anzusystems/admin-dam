@@ -4,6 +4,7 @@ import { ADMIN_SUITE, RAND_NUM } from '@pages/shared/constants'
 import { uploadAndDescribe } from '@pages/shared/upload'
 import { cleanupAssets, getAsset } from '@pages/shared/api'
 import { visibleCy } from '@pages/shared/crud'
+import { uniqueFixtureCopy } from '@pages/shared/fixtures'
 import {
   fillMetadataText,
   openAndCancelDelete,
@@ -32,7 +33,9 @@ test.describe.serial(`${ADMIN_SUITE} - Document asset`, () => {
   })
 
   test('uploads the document test asset', async () => {
-    assetIds.push(await uploadAndDescribe(page, 'document/sample.doc'))
+    // A unique copy: the same file left in the licence by anything else makes the upload a duplicate, whose
+    // form stays disabled.
+    assetIds.push(await uploadAndDescribe(page, uniqueFixtureCopy('document/sample.doc')))
   })
 
   test('fills the title and description', async () => {

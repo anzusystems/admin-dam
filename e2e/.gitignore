@@ -45,6 +45,9 @@ blob-report/
 # New Playwright (migrated tests) artifacts
 .report/
 .results/
+.report-routes/
+.results-routes/
+.results-*/
 .state/
 
 # playwright-cli skill session artifacts (DOM snapshots + console logs)
