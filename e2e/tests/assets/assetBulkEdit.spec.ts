@@ -158,20 +158,25 @@ test.describe.serial(`${ADMIN_SUITE} - Asset bulk edit`, () => {
     await clearSelection(page)
   })
 
-  // Only selects, never edits, so it can take the tiles by position without knowing which assets they are.
+  // Its own three assets, not the first tiles: the other worker's spec uploads assets to the top of the list and
+  // deletes them while this runs, and a range leaves out an asset being deleted.
   test('Ctrl+click toggles one asset and Shift+click takes the range', async () => {
     await openListWithUploads()
-    const first = tiles(page).nth(0)
-    const last = tiles(page).nth(2)
+    const own = await Promise.all([0, 1, 2].map((index) => tileWithCaption(page, TITLE(index))))
+    const captions = await tiles(page).allInnerTexts()
+    const position = (index: number) => captions.findIndex((caption) => caption.includes(TITLE(index)))
+    const [first, middle, last] = [0, 1, 2].sort((a, b) => position(a) - position(b)).map((index) => own[index]!)
 
     await selectTile(page, first, ['Control'])
     await expectSelectedCount(page, 1)
     await first.click({ modifiers: ['Control'] })
     await expectSelectedCount(page, 0)
 
+    // The range runs from the top of the list, or from the asset open in the detail, to the tile clicked.
     await selectTile(page, first)
     await selectTile(page, last, ['Shift'])
-    await expectSelectedCount(page, 3)
+    await expect(middle).toHaveClass(/dam-image-grid__item--selected/)
+    await expect(first).toHaveClass(/dam-image-grid__item--selected/)
 
     await clearSelection(page)
   })
