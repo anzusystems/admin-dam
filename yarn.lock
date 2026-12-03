@@ -5,9 +5,9 @@ __metadata:
   version: 10
   cacheKey: 10
 
-"@anzusystems/common-admin@npm:2.1.0-beta.2":
-  version: 2.1.0-beta.2
-  resolution: "@anzusystems/common-admin@npm:2.1.0-beta.2"
+"@anzusystems/common-admin@npm:2.1.0-beta.5":
+  version: 2.1.0-beta.5
+  resolution: "@anzusystems/common-admin@npm:2.1.0-beta.5"
   peerDependencies:
     "@mdi/font": ^7.4.47
     "@sentry/vite-plugin": ^11.20.0
@@ -63,7 +63,7 @@ __metadata:
       optional: true
     vitest:
       optional: true
-  checksum: 10/e32381909c00736f56df7b78326a7bbb26c2bf4d65be5acc43cdb954b1ac62a279b945fe02fa85f7103c97929aa02007ce4c8d243e383e77497fd5de3056a6d8
+  checksum: 10/ffd3298a6e424183498cecb1e46040075338ef4cdb7f13016bccaa1f18da0d9d03e25e9ce356b26625cc67aa79d19e18ffdca30e3df1ec6dbc01fca5950330b4
   languageName: node
   linkType: hard
 
@@ -2833,7 +2833,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "adam-admin@workspace:."
   dependencies:
-    "@anzusystems/common-admin": "npm:2.1.0-beta.2"
+    "@anzusystems/common-admin": "npm:2.1.0-beta.5"
     "@floating-ui/dom": "npm:^1.8.0"
     "@intlify/unplugin-vue-i18n": "npm:^11.2.8"
     "@mdi/font": "npm:7.4.47"
