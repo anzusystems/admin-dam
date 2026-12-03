@@ -98,14 +98,18 @@ $native-ratio: var(--asset-ratio, 1.7778);
     width: 0;
     min-width: 100%;
 
-    .line-clamp-1 {
+    .text-truncate {
       min-width: 0;
     }
   }
 
+  // The box keeps the ratio the row was laid out by. An asset without dimensions (audio) is laid out
+  // as 16:9, so its cover sits inside that box instead of growing the tile taller than the row.
   .#{$class-name-root}__item-card img:not(.img-svg) {
     height: auto;
-    aspect-ratio: auto $native-ratio;
+    aspect-ratio: $native-ratio;
+    object-fit: contain;
+    background-color: transparent !important;
   }
 
   .asset-image--placeholder {
