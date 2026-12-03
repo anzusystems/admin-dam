@@ -124,10 +124,10 @@ test.describe(`${ADMIN_SUITE} - Asset list filter chips`, () => {
     const params = new URL((await searched).url()).searchParams
     expect(params.get('text')).toBeNull()
     expect(params.get('described')).toBeNull()
-    // The defaults the list searches with, without ×.
-    await expect
-      .poll(() => chipTexts(page))
-      .toEqual(['Stav: Obsahuje súbor', 'Viditeľný: áno', 'Generované systémom: nie'])
+    // The list still searches with its defaults, but they have no chips.
+    expect(params.get('visible')).toBe('true')
+    expect(params.get('generatedBySystem')).toBe('false')
+    await expect.poll(() => chipTexts(page)).toEqual([])
   })
 
   test('the colour swatch shows its chip', async () => {
