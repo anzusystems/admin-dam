@@ -35,7 +35,9 @@ const filterFields = [
     // The filter's subject is the library's `common.anzuUser`, which has no key for this one.
     titleT: 'coreDam.user.model.lastName',
   },
-  { name: 'permissionGroups' as const, default: [], type: 'string', variant: 'memberOf' },
+  // One group: core-dam's memberOf (common-bundle) takes only the last of several, so several would list the last one's
+  // users (#87938).
+  { name: 'permissionGroups' as const, default: null, type: 'string', variant: 'memberOf' },
 ] satisfies readonly MakeFilterOption[]
 
 const breadcrumbs = defineBreadcrumbs(() => [{ title: t('breadcrumb.anzuUser.list'), routeName: '/(coreDam)/users' }])
