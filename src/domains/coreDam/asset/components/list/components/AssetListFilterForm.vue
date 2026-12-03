@@ -10,7 +10,10 @@ import {
   AFilterTimeInterval,
   AFilterValueObjectOptionsSelect,
   FilterDataKey,
+  ImageMinHeightOptions,
+  ImageMinWidthOptions,
   TimeIntervalQuickOptions,
+  useImageOrientation,
 } from '@anzusystems/common-admin'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -19,7 +22,6 @@ import AssetSlotsFilter from '@/domains/coreDam/asset/components/AssetSlotsFilte
 import { useCurrentExtSystem } from '@/domains/coreDam/asset/composables/currentExtSystem'
 import { useAssetStatus } from '@/domains/coreDam/asset/valueObject/DamAssetStatus'
 import { useAssetType } from '@/domains/coreDam/asset/valueObject/DamAssetType'
-import { useImageOrientation } from '@/domains/coreDam/asset/valueObject/ImageOrientation'
 import FilterClosestColor from '@/domains/coreDam/shared/components/FilterClosestColor.vue'
 import DistributionServiceNameFilter from '@/domains/coreDam/shared/distribution/components/DistributionServiceNameFilter.vue'
 import { allowedTimeIntervalValuesSubject } from '@/domains/system/composables/timeInterval'
@@ -81,6 +83,24 @@ const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asse
       <AFilterString
         name="assetAndMainFileIds"
         :hint="idHint"
+      />
+    </VCol>
+  </VRow>
+  <VRow>
+    <VCol>
+      <AFilterValueObjectOptionsSelect
+        name="widthFrom"
+        :items="ImageMinWidthOptions"
+        variant="buttons"
+      />
+    </VCol>
+  </VRow>
+  <VRow>
+    <VCol>
+      <AFilterValueObjectOptionsSelect
+        name="heightFrom"
+        :items="ImageMinHeightOptions"
+        variant="buttons"
       />
     </VCol>
   </VRow>
@@ -166,6 +186,7 @@ const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asse
         <AFilterValueObjectOptionsSelect
           name="orientation"
           :items="imageOrientationOptions"
+          variant="buttons"
         />
       </VCol>
     </VRow>
@@ -179,15 +200,7 @@ const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asse
     </VRow>
     <VRow>
       <VCol>
-        <AFilterInteger name="widthFrom" />
-      </VCol>
-      <VCol>
         <AFilterInteger name="widthUntil" />
-      </VCol>
-    </VRow>
-    <VRow>
-      <VCol>
-        <AFilterInteger name="heightFrom" />
       </VCol>
       <VCol>
         <AFilterInteger name="heightUntil" />

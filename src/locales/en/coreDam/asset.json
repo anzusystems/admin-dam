@@ -27,9 +27,9 @@
     "closestMostDominantColor": "Closest color",
     "pixelSizeFrom": "Pixel size from",
     "pixelSizeUntil": "Pixel size until",
-    "widthFrom": "Width from",
+    "widthFrom": "Min. width",
     "widthUntil": "Width until",
-    "heightFrom": "Height from",
+    "heightFrom": "Min. height",
     "heightUntil": "Height until",
     "ratioWidthFrom": "Ratio width from",
     "ratioWidthUntil": "Ratio width until",
@@ -83,11 +83,6 @@
     "black": "Black",
     "pink": "Pink",
     "brown": "Brown"
-  },
-  "imageOrientation": {
-    "landscape": "landscape",
-    "portrait": "portrait",
-    "square": "square"
   },
   "list": {
     "table": {

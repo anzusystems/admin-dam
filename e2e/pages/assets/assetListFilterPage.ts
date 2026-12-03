@@ -65,6 +65,16 @@ export async function fillFilter(page: Page, label: string, value: string): Prom
   await filterField(page, label).locator('input').first().fill(value)
 }
 
+/** A filter shown as a row of buttons (Min. šírka, Min. výška, Orientácia). Every button text in the drawer is unique. */
+export function filterButton(page: Page, option: string): Locator {
+  return filterDrawer(page).getByRole('button', { name: option, exact: true })
+}
+
+export async function pressFilterButton(page: Page, option: string): Promise<void> {
+  await expandMoreFilters(page)
+  await filterButton(page, option).click()
+}
+
 /**
  * A multi-select keeps its menu open after a pick and the menu
  * would swallow the next click, so it is closed with Escape.

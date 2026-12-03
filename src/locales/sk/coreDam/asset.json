@@ -27,9 +27,9 @@
     "closestMostDominantColor": "Najdominantnejšia farba",
     "pixelSizeFrom": "Počet pixelov od",
     "pixelSizeUntil": "Počet pixelov do",
-    "widthFrom": "Šírka od",
+    "widthFrom": "Min. šírka",
     "widthUntil": "Šírka do",
-    "heightFrom": "Výška od",
+    "heightFrom": "Min. výška",
     "heightUntil": "Výška do",
     "ratioWidthFrom": "Pomer šírky od",
     "ratioWidthUntil": "Pomer šírky do",
@@ -83,11 +83,6 @@
     "black": "Čierna",
     "pink": "Ružová",
     "brown": "Hnedá"
-  },
-  "imageOrientation": {
-    "landscape": "šírkový",
-    "portrait": "výškový",
-    "square": "štvorcový"
   },
   "list": {
     "table": {

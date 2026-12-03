@@ -11,6 +11,7 @@ import {
   filterField,
   openFilterDrawer,
   pickColourSwatch,
+  pressFilterButton,
   searchParams,
   submitFilter,
 } from '@pages/assets/assetListFilterPage'
@@ -74,17 +75,17 @@ test.describe(`${ADMIN_SUITE} - Asset list filter chips`, () => {
   })
 
   test('shows the chip of each kind of drawer field it searches with', async () => {
-    await fillFilter(page, 'Šírka od', '100')
+    await pressFilterButton(page, '1200 px')
     const { slotName, params } = await pickKeptFilter()
     expect(params.get('text')).toBe(TEXT)
-    expect(params.get('widthFrom')).toBe('100')
+    expect(params.get('widthFrom')).toBe('1200')
     expect(params.get('described')).toBe('true')
     expect(params.get('status')).toBe('with_file,draft')
     expect(params.get('createdAtFrom')).not.toBeNull()
     expect(params.get('slotNames')).not.toBeNull()
 
     await expectChip(page, 'Text', TEXT)
-    await expectChip(page, 'Šírka od', '100')
+    await expectChip(page, 'Min. šírka', '1200 px')
     await expectChip(page, 'Stav', 'Obsahuje súbor Koncept')
     await expectChip(page, 'Vytvorené od - do', '1 deň')
     await expectChip(page, 'Názvy slotov', slotName)
@@ -92,13 +93,13 @@ test.describe(`${ADMIN_SUITE} - Asset list filter chips`, () => {
   })
 
   test('closing a chip drops its filter from the search', async () => {
-    await fillFilter(page, 'Šírka od', '100')
-    expect((await submitFilter(page)).get('widthFrom')).toBe('100')
-    await expectChip(page, 'Šírka od', '100')
+    await pressFilterButton(page, '1200 px')
+    expect((await submitFilter(page)).get('widthFrom')).toBe('1200')
+    await expectChip(page, 'Min. šírka', '1200 px')
 
-    await closeChip(page, 'Šírka od', '100')
+    await closeChip(page, 'Min. šírka', '1200 px')
     expect((await submitFilter(page)).get('widthFrom')).toBeNull()
-    await expectNoChip(page, 'Šírka od')
+    await expectNoChip(page, 'Min. šírka')
   })
 
   test('coming back to the list in the app shows the chips of the filter it searches with again', async () => {
