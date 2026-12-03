@@ -34,7 +34,6 @@ const resetFilter = () => {
 <template>
   <VNavigationDrawer
     v-model="sidebarLeft"
-    class="asset-list-sidebar-filter"
     disable-resize-watcher
     mobile-breakpoint="md"
     :width="300"
@@ -90,10 +89,3 @@ const resetFilter = () => {
     </template>
   </VNavigationDrawer>
 </template>
-
-<style lang="scss">
-// A classic scrollbar (Windows) appears once "Viac filtrov" opens and would narrow every field; its space is kept.
-.asset-list-sidebar-filter .v-navigation-drawer__content {
-  scrollbar-gutter: stable;
-}
-</style>

@@ -65,7 +65,10 @@ export async function fillFilter(page: Page, label: string, value: string): Prom
   await filterField(page, label).locator('input').first().fill(value)
 }
 
-/** A filter shown as a row of buttons (Min. šírka, Min. výška, Orientácia). Every button text in the drawer is unique. */
+/**
+ * A filter shown as a row of buttons (the quick choices of "Vytvorené od - do", Min. šírka, Min. výška, Orientácia).
+ * Every button text in the drawer is unique.
+ */
 export function filterButton(page: Page, option: string): Locator {
   return filterDrawer(page).getByRole('button', { name: option, exact: true })
 }
@@ -89,11 +92,6 @@ export async function chooseFilterOption(page: Page, label: string, option: stri
   await expect(item, `option "${option}" of filter "${label}"`).toBeVisible({ timeout: 15000 })
   await item.click()
   await page.keyboard.press('Escape')
-}
-
-/** Click one of the created-at interval's quick options ("1 deň", "7 dní", "28 dní"). */
-export async function chooseCreatedAtQuickOption(page: Page, option: string): Promise<void> {
-  await filterDrawer(page).getByRole('button', { name: option, exact: true }).click()
 }
 
 /**

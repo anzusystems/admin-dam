@@ -34,7 +34,9 @@ const { t } = useI18n()
 
 // core-dam searches by id alone and leaves the other filters out (AssetQueryFactory::getFilter), so say so.
 const filterData = inject(FilterDataKey)
-const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asset.filterIdIgnoresOthers') : undefined))
+const idHint = computed(() =>
+  filterData?.assetAndMainFileIds ? t('common.assetSelect.filter.idIgnoresOthers') : undefined
+)
 </script>
 
 <template>

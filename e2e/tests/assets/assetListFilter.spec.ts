@@ -9,7 +9,6 @@ import { addNewKeyword, fillMetadataText, openAssetDetail, saveMetadata } from '
 import { tiles } from '@pages/assets/assetBulkEditPage'
 import {
   chooseAssetType,
-  chooseCreatedAtQuickOption,
   chooseFilterOption,
   chooseSorting,
   colourSwatch,
@@ -197,7 +196,7 @@ test.describe.serial(`${ADMIN_SUITE} - Asset list filters`, () => {
   test('filters by the created-at interval', async () => {
     await resetFilter(page)
     await fillFilter(page, 'Text', TOKEN)
-    await chooseCreatedAtQuickOption(page, '1 deň')
+    await filterButton(page, '1 deň').click()
 
     const params = await submitFilter(page)
     const from = new Date(params.get('createdAtFrom') ?? '')

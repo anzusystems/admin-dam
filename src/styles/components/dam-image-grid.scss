@@ -77,7 +77,7 @@ $bg-color-actions-dark: #1a1a1a;
 }
 
 // Each tile grows by its aspect ratio, so a row scales as one block and no photo is cropped.
-// Lists without --asset-ratio on their items (external providers) keep the fixed 200 px tiles.
+// Only a list with the --native-ratio modifier (the asset list) does this; external providers keep the 200 px tiles.
 $native-ratio: var(--asset-ratio, 1.7778);
 
 .#{$class-name-root}--masonry.#{$class-name-root}--native-ratio {

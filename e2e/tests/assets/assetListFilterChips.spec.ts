@@ -8,6 +8,7 @@ import {
   chooseAssetType,
   chooseFilterOption,
   fillFilter,
+  filterButton,
   filterField,
   openFilterDrawer,
   pickColourSwatch,
@@ -47,7 +48,7 @@ async function openAssets(): Promise<void> {
 async function pickKeptFilter(): Promise<{ slotName: string; params: URLSearchParams }> {
   await fillFilter(page, 'Text', TEXT)
   await chooseFilterOption(page, 'Stav', 'Koncept')
-  await chooseFilterOption(page, 'Vytvorené od - do', '1 deň')
+  await filterButton(page, '1 deň').click()
   const slotName = await chooseFirstOption('Názvy slotov')
   await chooseFilterOption(page, 'Popísaný', 'áno')
   return { slotName, params: await submitFilter(page) }
