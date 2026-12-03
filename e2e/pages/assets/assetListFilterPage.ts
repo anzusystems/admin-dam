@@ -52,9 +52,9 @@ export function filterField(page: Page, label: string): Locator {
     .first()
 }
 
-/** The "Ďalšie filtre" panel starts collapsed and holds all but the main filters. */
+/** The "Viac filtrov" panel starts collapsed and holds all but the main filters. */
 async function expandMoreFilters(page: Page): Promise<void> {
-  const title = filterDrawer(page).getByRole('button', { name: 'Ďalšie filtre' })
+  const title = filterDrawer(page).getByRole('button', { name: 'Viac filtrov' })
   if ((await title.getAttribute('aria-expanded')) === 'true') return
   await title.click()
 }

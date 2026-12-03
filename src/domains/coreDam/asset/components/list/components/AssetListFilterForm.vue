@@ -46,8 +46,8 @@ const idHint = computed(() => (filterData?.assetAndMainFileIds ? t('coreDam.asse
       <AFilterTimeInterval
         name-from="createdAtFrom"
         name-until="createdAtUntil"
-        :allowed="allowedTimeIntervalValuesSubject"
-        :quick-options="TimeIntervalQuickOptions"
+        :allowed="TimeIntervalQuickOptions"
+        variant="buttons"
       />
     </VCol>
   </VRow>
