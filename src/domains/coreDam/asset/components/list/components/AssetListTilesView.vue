@@ -14,7 +14,7 @@ const { items, showDetail, onItemClick, toggleSelected, selectMultiple, showMeta
 
 <template>
   <div
-    class="dam-image-grid"
+    class="dam-image-grid dam-image-grid--native-ratio"
     :class="'dam-image-grid--' + gridView"
   >
     <AssetListItem

@@ -34,7 +34,8 @@ const resetFilter = () => {
 <template>
   <VNavigationDrawer
     v-model="sidebarLeft"
-    permanent
+    disable-resize-watcher
+    mobile-breakpoint="md"
     :width="300"
   >
     <div class="v-expansion-panel-title px-2">

@@ -27,9 +27,9 @@
     "closestMostDominantColor": "Closest color",
     "pixelSizeFrom": "Pixel size from",
     "pixelSizeUntil": "Pixel size until",
-    "widthFrom": "Width from",
+    "widthFrom": "Min. width",
     "widthUntil": "Width until",
-    "heightFrom": "Height from",
+    "heightFrom": "Min. height",
     "heightUntil": "Height until",
     "ratioWidthFrom": "Ratio width from",
     "ratioWidthUntil": "Ratio width until",
@@ -54,7 +54,6 @@
     "createEmpty": "Create empty asset"
   },
   "filterTitle": "Filter",
-  "filterIdIgnoresOthers": "With an Id filled in, the other filters are not applied.",
   "noItemsFound": "No matching assets found",
   "sibling": {
     "title": "Sibling",
@@ -83,11 +82,6 @@
     "black": "Black",
     "pink": "Pink",
     "brown": "Brown"
-  },
-  "imageOrientation": {
-    "landscape": "landscape",
-    "portrait": "portrait",
-    "square": "square"
   },
   "list": {
     "table": {

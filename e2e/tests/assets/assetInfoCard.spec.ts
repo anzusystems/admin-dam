@@ -92,7 +92,7 @@ test.describe.serial(`${ADMIN_SUITE} - Asset info card and detail lightbox`, () 
     await openInfoCard(page)
     // It shares the toolbar group with the three display modes but is not a fourth one: the grid keeps
     // whatever layout it had, and the card rides along through all three.
-    await expectImageGrid(page, 'masonry')
+    await expectImageGrid(page, 'thumbnail')
     for (const mode of ['grid', 'list', 'tiles'] as const) {
       await switchDisplayMode(page, mode)
       expect(await isInfoCardOpen(page), `info card still open in ${mode} mode`).toBe(true)
