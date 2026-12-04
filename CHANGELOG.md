@@ -1,5 +1,6 @@
 # Changelog
 
+- [3.1.0](doc/changelog/3.1.0.md) — 2026-12-04
 - [3.0.1](doc/changelog/3.0.1.md) — 2026-12-03
 - [3.0.0](doc/changelog/3.0.0.md) — 2026-12-02
 - [2.5.0](doc/changelog/2.5.0.md) — 2026-11-25
