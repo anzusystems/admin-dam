@@ -192,6 +192,9 @@ onUnmounted(() => {
       />
       <AssetToolbarTypeFilters />
     </template>
+    <template #second-bar-middle>
+      <AssetToolbarSorting />
+    </template>
     <template #second-bar-right>
       <VBtn
         :aria-label="t('coreDam.asset.list.refresh')"
@@ -209,11 +212,6 @@ onUnmounted(() => {
           {{ t('coreDam.asset.list.refresh') }}
         </VTooltip>
       </VBtn>
-      <VDivider
-        vertical
-        class="mx-1 my-2"
-      />
-      <AssetToolbarSorting />
       <VDivider
         vertical
         class="mx-1 my-2"

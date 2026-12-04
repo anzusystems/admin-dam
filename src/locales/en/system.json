@@ -74,8 +74,8 @@
     },
     "listViewSwitch": {
       "title": "List view and licence",
-      "listViews": "List views",
-      "licences": "Licences",
+      "searchWhere": "Where to search photos",
+      "searchIn": "Search in",
       "changeLicence": "Change licence…",
       "uploadsTo": "Uploads to: {licence}",
       "readOnly": "Read-only"

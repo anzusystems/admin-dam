@@ -13,11 +13,13 @@ import {
   chooseSorting,
   colourSwatch,
   fillFilter,
+  filterButton,
   filterField,
   loadNextPage,
   openFilterDrawer,
   pickColourSwatch,
   pickFilterKeyword,
+  pressFilterButton,
   resetFilter,
   submitFilter,
   submitFilterForTiles,
@@ -153,28 +155,31 @@ test.describe.serial(`${ADMIN_SUITE} - Asset list filters`, () => {
     await submitFilterForTiles(page, [TITLE_IMAGE])
   })
 
-  test('filters images by a width range around their real width', async () => {
+  test('filters images by width: an upper bound above it keeps the image, a minimum width above it drops it', async () => {
     const width: number = (await getAsset(page, IMAGE_ID)).mainFile.imageAttributes.width
 
     await resetFilter(page)
     await fillFilter(page, 'Text', TOKEN)
-    await fillFilter(page, 'Šírka od', String(width - 1))
     await fillFilter(page, 'Šírka do', String(width + 1))
 
-    const params = await submitFilter(page)
-    expect(params.get('widthFrom')).toBe(String(width - 1))
-    expect(params.get('widthUntil')).toBe(String(width + 1))
+    expect((await submitFilter(page)).get('widthUntil')).toBe(String(width + 1))
     // The document has no width, so a width range drops it.
     // This is the slowest step: an image's dimensions reach the search index a good
     // while after its file is `processed`, and until then a width range matches nothing.
     await submitFilterForTiles(page, [TITLE_IMAGE])
+
+    // The fixture is 500 px wide, below the smallest step.
+    await pressFilterButton(page, '1200 px')
+    await expect(filterButton(page, '1200 px')).toHaveAttribute('aria-pressed', 'true')
+    expect((await submitFilter(page)).get('widthFrom')).toBe('1200')
+    await submitFilterForTiles(page, [], 15000)
   })
 
   // DAM-B10, fixed in 3.0: an upper bound on its own kept the assets without a width, which core-dam indexes as 0.
   test('narrows the width range from the upper bound alone', async () => {
     const width: number = (await getAsset(page, IMAGE_ID)).mainFile.imageAttributes.width
 
-    // The upper bound must work on its own: it shares a row with "Šírka od" and binds its own field.
+    // The upper bound must work on its own, without a minimum width chosen.
     // Below the image's width it drops the image, and the document has no
     // width, so the pair is gone and the `Text` filter leaves nothing.
     await resetFilter(page)
@@ -184,14 +189,14 @@ test.describe.serial(`${ADMIN_SUITE} - Asset list filters`, () => {
     expect(params.get('widthUntil')).toBe(String(width - 1))
     // Sent with a lower bound of 1, so the document (width 0 in the index) is left out.
     expect(params.get('widthFrom')).toBe('1')
-    await expect(filterField(page, 'Šírka od').locator('input').first()).toHaveValue('')
+    await expect(filterButton(page, '1200 px')).toHaveAttribute('aria-pressed', 'false')
     await submitFilterForTiles(page, [], 15000)
   })
 
   test('filters by the created-at interval', async () => {
     await resetFilter(page)
     await fillFilter(page, 'Text', TOKEN)
-    await chooseFilterOption(page, 'Vytvorené od - do', '1 deň')
+    await filterButton(page, '1 deň').click()
 
     const params = await submitFilter(page)
     const from = new Date(params.get('createdAtFrom') ?? '')

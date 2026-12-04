@@ -276,15 +276,15 @@ describe('the controls of the page as a screen reader gets them', () => {
       ])
 
     expect(views()).toEqual([
-      ['Masonry', 'true'],
-      ['Grid', 'false'],
-      ['List', 'false'],
-    ])
-    toggle.querySelectorAll('button')[1]!.click()
-    await nextTick()
-    expect(views()).toEqual([
       ['Masonry', 'false'],
       ['Grid', 'true'],
+      ['List', 'false'],
+    ])
+    toggle.querySelectorAll('button')[0]!.click()
+    await nextTick()
+    expect(views()).toEqual([
+      ['Masonry', 'true'],
+      ['Grid', 'false'],
       ['List', 'false'],
     ])
   })
