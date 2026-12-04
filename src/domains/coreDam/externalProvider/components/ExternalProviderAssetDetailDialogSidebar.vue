@@ -21,7 +21,7 @@ const { t } = useI18n()
 
 <template>
   <div class="sidebar-info d-flex w-100 h-100 flex-column">
-    <div class="w-100 d-flex flex-column">
+    <div class="w-100 h-100 d-flex flex-column">
       <VTabs class="sidebar-info__tabs">
         <VTab :value="AssetDetailTab.Info">
           {{ t('coreDam.asset.detail.tabs.info') }}

@@ -63,7 +63,7 @@ $bg-color-actions-dark: #1a1a1a;
 
   &--thumbnail {
     display: grid;
-    grid-template-columns: repeat(6, auto);
+    grid-template-columns: repeat(auto-fill, minmax(max(200px, calc(100% / 6)), 1fr));
 
     .#{$class-name-root}__item {
       img:not(.img-svg) {
