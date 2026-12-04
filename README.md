@@ -23,3 +23,5 @@ Releases are made with [release-tools](https://github.com/anzusystems/release-to
 - `yarn release:start` — starts a release (a branch and a folder of its own) or a hotfix of an older line.
 - `yarn release:publish` — publishes a prerelease, a dev build or the final. The tag is created by the command, CI checks and builds it and creates the GitHub Release, and the final is merged into `main`.
 - `yarn release:cleanup` — deletes old dev builds and tags that never became a release.
+
+The commands with arguments, and what an agent does: [doc/RELEASING.md](doc/RELEASING.md).
