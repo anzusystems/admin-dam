@@ -91,8 +91,11 @@ describe('a private configuration that will not load', () => {
   it('still calls an outage an outage', async () => {
     const { createAppInitialize } = await load()
     loadDamPrvConfig.mockRejectedValue(CONFIG_REJECTION)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     expect(await createAppInitialize(route())).toBe('/error')
+    expect(consoleError).toHaveBeenCalledWith('appInitialize: private configuration failed to load', CONFIG_REJECTION)
+    consoleError.mockRestore()
   })
 })
 

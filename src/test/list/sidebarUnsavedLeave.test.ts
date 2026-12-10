@@ -768,6 +768,7 @@ describe('metadata typed into the panel beside the list and not saved, when the 
     expect([sent(), assign.mock.calls, !!dialogOf(WORK_IN_PROGRESS)]).toEqual([1, [], true])
     typedIsKept(list, typedInto)
     expect(windowAsksBeforeItGoes()).toBe(true)
+    expect(list.apiErrors()).toEqual(['/adm/users/current'])
   })
 
   it('are not there to be asked about when nothing was typed: the licence is changed with no question', async () => {

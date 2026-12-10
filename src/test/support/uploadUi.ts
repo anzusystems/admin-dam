@@ -13,12 +13,14 @@ import { createApp, defineComponent, getCurrentInstance, h, nextTick } from 'vue
 import type { App, Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { seedDamConfig, seedQueue } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
 
 /*
  * The application around an upload component, set up as `main.ts` does: the library plugin with the app
  * client, English messages, Vuetify as the library configures it, the alerts host and a user with grants.
+ * The failed requests the library reports are kept for the case to take (`apiErrors`), not written to the console.
  * The DAM config is written into the library store as its load does. The
  * only stand-in is the router, which knows one page: the asset detail.
  * Every start evaluates modules anew, so a case leaves no user, cache or open footer
@@ -115,11 +117,19 @@ export const startUploadUi = async (setup: UploadUiSetup) => {
   const pinia = createPinia()
   setActivePinia(pinia)
   const library = await import('@anzusystems/common-admin')
+  const apiErrors = reportApiErrors(library)
   const vuetifyComponents = await import('vuetify/components')
   const { AVAILABLE_LANGUAGES, DEFAULT_LANGUAGE, i18n } = await import('@/plugins/i18n')
   i18n.global.setLocaleMessage('en', (await import('@/locales/en')).default as never)
   i18n.global.locale.value = 'en'
   const { coreDamDefaultConfig } = await import('@/plugins/commonAdminCoreDam')
+  const libraryOptions = {
+    i18n,
+    languages: { available: AVAILABLE_LANGUAGES, default: DEFAULT_LANGUAGE },
+    coreDam: { configs: { default: coreDamDefaultConfig }, apiTimeout: 30, adminDomain: 'https://dam.test' },
+  }
+  // Before anything runs, as in `main.ts`: a case that mounts nothing still reaches the library's own requests.
+  createApp({}).use(library.AnzuSystemsCommonAdmin, libraryOptions)
 
   const config = library.useDamConfigStore()
   seedDamConfig(config, 1024, EXT_SYSTEM)
@@ -188,11 +198,7 @@ export const startUploadUi = async (setup: UploadUiSetup) => {
       .use(pinia)
       .use(library.createAnzuVuetify({ i18n }))
       .use(router)
-      .use(library.AnzuSystemsCommonAdmin, {
-        i18n,
-        languages: { available: AVAILABLE_LANGUAGES, default: DEFAULT_LANGUAGE },
-        coreDam: { configs: { default: coreDamDefaultConfig }, apiTimeout: 30, adminDomain: 'https://dam.test' },
-      })
+      .use(library.AnzuSystemsCommonAdmin, libraryOptions)
     // The build registers only the Vuetify components a template uses. Here all of them are registered.
     for (const [name, vuetifyComponent] of Object.entries(vuetifyComponents)) {
       app.component(name, vuetifyComponent as Component)
@@ -207,7 +213,7 @@ export const startUploadUi = async (setup: UploadUiSetup) => {
   const alerts = () =>
     Array.from(document.body.querySelectorAll('.a-alerts .v-alert')).map((alert) => alert.textContent?.trim() ?? '')
 
-  return { store, rows, mount, alerts, asked, pinia, library, router }
+  return { store, rows, mount, alerts, asked, pinia, library, router, apiErrors }
 }
 
 export type UploadUi = Awaited<ReturnType<typeof startUploadUi>>

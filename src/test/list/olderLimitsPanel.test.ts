@@ -306,6 +306,7 @@ describe('metadata typed into the panel while their save is on its way', () => {
     typedIsKept(list, typedInto)
     await list.pick(2)
     expect([questions().length, reads()]).toEqual([1, [0, 1, 0, 0]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   it('go with "Leave anyway": the tile is read, and the save that fails after that asks about nothing', async () => {
@@ -328,6 +329,7 @@ describe('metadata typed into the panel while their save is on its way', () => {
     ])
     await list.pick(0)
     expect([questions(), list.active()]).toEqual([[], [true, false, false]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   /*
@@ -360,6 +362,7 @@ describe('metadata typed into the panel while their save is on its way', () => {
     expect([list.alerts(), list.title().value, standsOut(list.save())]).toEqual([[UPDATED, SYSTEM_ERROR], TYPED, false])
     await list.pick(2)
     expect([questions(), list.active(), reads()]).toEqual([[], [false, false, true], [0, 1, 1, 0]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 })
 
@@ -532,6 +535,7 @@ describe('metadata typed into the panel and saved just before their asset is del
     expect([standsOut(list.save()), windowAsks()]).toEqual([false, false])
     await list.pick(2)
     expect([questions(), list.active()]).toEqual([[], [false, false, true]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 })
 
@@ -635,6 +639,7 @@ describe('a read that fails under the question whether to leave the page', () =>
     await answer(answered)
 
     expect([list.alerts(), list.address()]).toEqual([alerts, at])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 
   /*
@@ -662,6 +667,7 @@ describe('a read that fails under the question whether to leave the page', () =>
     await vi.advanceTimersByTimeAsync(1_000)
 
     expect([list.alerts(), list.address()]).toEqual([[SYSTEM_ERROR], LIST])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 })
 
@@ -720,5 +726,6 @@ describe('the change of the file of the asset of the panel, and a bulk save of i
     await settled()
 
     expect(list.alerts()).toEqual([UPDATED, SYSTEM_ERROR])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 })

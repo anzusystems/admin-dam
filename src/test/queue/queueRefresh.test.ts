@@ -11,6 +11,7 @@ import * as components from 'vuetify/components'
 import en from '@/locales/en'
 import sk from '@/locales/sk'
 import { i18n } from '@/plugins/i18n'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import {
   assetDetail,
   assetFile,
@@ -77,7 +78,8 @@ vi.mock('@/domains/coreDam/asset/components/queue/AssetQueueSelectedSidebar.vue'
 
 const AssetQueueEditable = (await import('@/domains/coreDam/asset/components/queue/AssetQueueEditable.vue')).default
 const { useUploadQueuesStore } = await import('@/domains/coreDam/asset/store/uploadQueuesStore')
-const { useDamConfigStore } = await import('@anzusystems/common-admin')
+const library = await import('@anzusystems/common-admin')
+const { useDamConfigStore } = library
 
 const QUEUE = 'global'
 const REFRESH_FAILED = 'common.damImage.queueItem.refreshFailed'
@@ -86,6 +88,7 @@ const ASSET_GONE = 'common.damImage.queueItem.assetGone'
 let app: App | undefined
 
 const mountQueue = async (rows: UploadQueueItem[], otherQueues: Record<string, UploadQueueItem[]> = {}) => {
+  const apiErrors = reportApiErrors(library)
   const pinia = createPinia()
   setActivePinia(pinia)
   const store = useUploadQueuesStore()
@@ -106,7 +109,7 @@ const mountQueue = async (rows: UploadQueueItem[], otherQueues: Record<string, U
     return found
   }
 
-  return { store, rows: seeded, others, button }
+  return { store, rows: seeded, others, button, apiErrors }
 }
 
 const refresh = async (button: HTMLButtonElement) => {
@@ -380,7 +383,7 @@ describe('the refresh pressed while the list moves under it', () => {
   it.each(['uploaded', 'failed'] as const)(
     'says nothing of a read that failed for a row taken out of the queue while it was asked about: %s',
     async (status) => {
-      const { store, rows, button } = await mountQueue([
+      const { store, rows, button, apiErrors } = await mountQueue([
         queueRow({ status, assetStatus: 'with_file' }),
         queueRow({ status: 'processing', assetId: 'asset-2', fileId: 'file-2' }),
       ])
@@ -395,6 +398,7 @@ describe('the refresh pressed while the list moves under it', () => {
       await vi.waitFor(() => expect(button(rows[1]).disabled).toBe(false))
 
       expect(showWarningT).not.toHaveBeenCalled()
+      expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
     }
   )
 })
@@ -424,7 +428,7 @@ describe('the refresh button of the queue', () => {
   })
 
   it('can be pressed again after a read that failed, which changes nothing in the row and says so', async () => {
-    const { rows, button } = await mountQueue([queueRow({ status: 'processing' })])
+    const { rows, button, apiErrors } = await mountQueue([queueRow({ status: 'processing' })])
     server.assetBy('asset-1', () => {
       throw new Error('the asset service is down')
     })
@@ -442,6 +446,7 @@ describe('the refresh button of the queue', () => {
     expect(rows[0].status).toBe('uploaded')
     expect(rows[0].canEditMetadata).toBe(true)
     expect(showWarningT).toHaveBeenCalledTimes(1)
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 
@@ -451,7 +456,7 @@ describe('the refresh of a row whose file is still being sent', () => {
   it('says that it could not find out when its read fails, though the file went over to processing meanwhile', async () => {
     vi.useFakeTimers()
     stubFileReader()
-    const { store, rows, button } = await mountQueue([
+    const { store, rows, button, apiErrors } = await mountQueue([
       queueRow({
         status: 'waiting',
         assetId: null,
@@ -483,12 +488,13 @@ describe('the refresh of a row whose file is still being sent', () => {
 
     expect([rows[0].status, rows[0].error.hasError]).toEqual(['processing', false])
     expect(showWarningT.mock.calls).toEqual([[REFRESH_FAILED]])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 
 describe('the refresh of a row whose state cannot be read', () => {
   it('says the asset no longer exists when the server answers the read with 404, and leaves the row as it is', async () => {
-    const { rows, button } = await mountQueue([queueRow({ status: 'processing' })])
+    const { rows, button, apiErrors } = await mountQueue([queueRow({ status: 'processing' })])
     server.assetBy('asset-1', () => {
       throw httpError(404)
     })
@@ -497,12 +503,13 @@ describe('the refresh of a row whose state cannot be read', () => {
 
     expect(showWarningT.mock.calls).toEqual([[ASSET_GONE]])
     expect([rows[0].status, rows[0].error.hasError, rows[0].canEditMetadata]).toEqual(['processing', false, false])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 
   it.each([500, 503])(
     'says so when the server answers the read with %s, and leaves the row as it is',
     async (status) => {
-      const { rows, button } = await mountQueue([queueRow({ status: 'processing' })])
+      const { rows, button, apiErrors } = await mountQueue([queueRow({ status: 'processing' })])
       server.assetBy('asset-1', () => {
         throw httpError(status)
       })
@@ -511,6 +518,7 @@ describe('the refresh of a row whose state cannot be read', () => {
 
       expect(showWarningT.mock.calls).toEqual([[REFRESH_FAILED]])
       expect([rows[0].status, rows[0].error.hasError, rows[0].canEditMetadata]).toEqual(['processing', false, false])
+      expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
     }
   )
 
@@ -549,7 +557,7 @@ describe('the refresh of a row that has come to its end by the time it answers',
   it('does not tell the user to try again when its own read was the one to fail the row', async () => {
     vi.useFakeTimers()
     stubFileReader()
-    const { store, rows, button } = await mountQueue([
+    const { store, rows, button, apiErrors } = await mountQueue([
       queueRow({
         status: 'waiting',
         assetId: null,
@@ -570,11 +578,12 @@ describe('the refresh of a row that has come to its end by the time it answers',
     expect(server.assetReads('asset-1')).toBe(3)
     expect([rows[0].status, rows[0].error.hasError]).toEqual(['failed', true])
     expect(showWarningT).not.toHaveBeenCalled()
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1', '/adm/v1/asset/asset-1'])
   })
 
   // A failed read alone is a reason to try again, but not for a row the server has failed meanwhile.
   it('does not tell the user to try again when a notification failed the row while its read was failing', async () => {
-    const { store, rows, button } = await mountQueue([queueRow({ status: 'processing' })])
+    const { store, rows, button, apiErrors } = await mountQueue([queueRow({ status: 'processing' })])
     let failRead: () => void = () => undefined
     server.assetBy('asset-1', () => new Promise((_resolve, reject) => (failRead = () => reject(httpError(500)))))
 
@@ -587,6 +596,7 @@ describe('the refresh of a row that has come to its end by the time it answers',
 
     expect(rows[0].status).toBe('failed')
     expect(showWarningT).not.toHaveBeenCalled()
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 
   const otherEndings: Array<
@@ -603,7 +613,7 @@ describe('the refresh of a row that has come to its end by the time it answers',
   it.each(otherEndings)(
     'does not tell the user to try again when %s while its read was failing',
     async (_name, end, status) => {
-      const { store, rows, button } = await mountQueue([
+      const { store, rows, button, apiErrors } = await mountQueue([
         queueRow({ status: 'processing' }),
         queueRow({ status: 'processing', assetId: 'asset-2', fileId: 'file-2' }),
       ])
@@ -621,13 +631,14 @@ describe('the refresh of a row that has come to its end by the time it answers',
       await vi.waitFor(() => expect(other.disabled).toBe(false))
 
       expect(showWarningT).not.toHaveBeenCalled()
+      expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
     }
   )
 
   it('says the asset is gone after the first read of such a row to find it so, which leaves the row as it is', async () => {
     vi.useFakeTimers()
     stubFileReader()
-    const { store, rows, button } = await mountQueue([
+    const { store, rows, button, apiErrors } = await mountQueue([
       queueRow({
         status: 'waiting',
         assetId: null,
@@ -644,5 +655,6 @@ describe('the refresh of a row that has come to its end by the time it answers',
 
     expect([rows[0].status, rows[0].error.hasError]).toEqual(['processing', false])
     expect(showWarningT.mock.calls).toEqual([[ASSET_GONE]])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })

@@ -2,6 +2,7 @@ import type { DamAssetTypeType, UploadQueueItem } from '@anzusystems/common-admi
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
 import {
   assetDetail,
   createFakeDam,
@@ -48,6 +49,8 @@ const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
   const { i18n } = await import('@/plugins/i18n')
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  i18n.global.setLocaleMessage('sk', sk)
   i18n.global.mergeLocaleMessage('sk', {
     error: { apiForbiddenOperation: { licence_manual_upload_disabled: 'This licence takes no manual uploads.' } },
   } as never)
@@ -126,9 +129,9 @@ describe('an upload the server refuses to start', () => {
       'This licence takes no manual uploads.',
       'This licence takes no manual uploads.',
       'This licence takes no manual uploads.',
-      'system.uploadErrors.mimeType',
+      sk.system.uploadErrors.mimeType,
     ])
-    expect(showError.mock.calls).toEqual([['This licence takes no manual uploads.'], ['system.uploadErrors.mimeType']])
+    expect(showError.mock.calls).toEqual([['This licence takes no manual uploads.'], [sk.system.uploadErrors.mimeType]])
     expect(counts(store)).toEqual([4, 4])
   })
 
@@ -170,12 +173,12 @@ describe('an upload whose start is answered without its file or its asset', () =
     expect(row.status).toBe('failed')
     expect(row.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.unknownError',
+      message: sk.system.uploadErrors.unknownError,
       assetFileFailReason: 'none',
     })
     expect(row.canEditMetadata).toBe(false)
     expect([row.assetId, row.fileId]).toEqual([null, null])
-    expect(showError.mock.calls).toEqual([['system.uploadErrors.unknownError']])
+    expect(showError.mock.calls).toEqual([[sk.system.uploadErrors.unknownError]])
     expect(counts(store)).toEqual([1, 1])
     expect(server.requests.map((request) => request.url)).toEqual(['/adm/v1/image/licence/1'])
 
@@ -258,8 +261,8 @@ describe('a chunk the server refuses', () => {
 
     expect(chunks).toBe(1)
     expect(row.status).toBe('failed')
-    expect(row.error).toEqual({ hasError: true, message: 'system.uploadErrors.size', assetFileFailReason: 'none' })
-    expect(showError.mock.calls).toEqual([['system.uploadErrors.size']])
+    expect(row.error).toEqual({ hasError: true, message: sk.system.uploadErrors.size, assetFileFailReason: 'none' })
+    expect(showError.mock.calls).toEqual([[sk.system.uploadErrors.size]])
     expect(server.sent('PATCH', /\/image\/file-1\/uploaded$/)).toEqual([])
     expect([row.assetId, row.fileId]).toEqual(['asset-1', 'file-1'])
     expect(next.status).toBe('processing')
@@ -284,10 +287,10 @@ describe('a chunk the server refuses', () => {
     expect(row.status).toBe('failed')
     expect(row.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.unknownError',
+      message: sk.system.uploadErrors.unknownError,
       assetFileFailReason: 'none',
     })
-    expect(showError.mock.calls).toEqual([['system.uploadErrors.unknownError']])
+    expect(showError.mock.calls).toEqual([[sk.system.uploadErrors.unknownError]])
     expect(server.sent('PATCH', /\/uploaded$/)).toEqual([])
   })
 
@@ -304,24 +307,29 @@ describe('a chunk the server refuses', () => {
       { flush: 'sync' }
     )
     let chunks = 0
+    const badRequest = httpError(400, { error: 'bad_request' })
     server.on('POST', /\/image\/file-1\/chunk$/, () => {
       chunks++
-      throw httpError(400, { error: 'bad_request' })
+      throw badRequest
     })
+    // The library writes each refused chunk to Sentry, which without a client writes it to the console.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     store.processUpload(QUEUE)
     await vi.advanceTimersByTimeAsync(EVERY_RETRY)
     stopWatching()
+    expect(consoleError.mock.calls).toEqual(Array.from({ length: 4 }, () => ['[common-admin]', badRequest]))
+    consoleError.mockRestore()
 
-    expect(texts).toEqual(['system.uploadErrors.unknownError'])
+    expect(texts).toEqual([sk.system.uploadErrors.unknownError])
     expect(chunks).toBe(4)
     expect(row.status).toBe('failed')
     expect(row.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.unknownError',
+      message: sk.system.uploadErrors.unknownError,
       assetFileFailReason: 'none',
     })
-    expect(showError.mock.calls).toEqual([['system.uploadErrors.unknownError']])
+    expect(showError.mock.calls).toEqual([[sk.system.uploadErrors.unknownError]])
     expect(server.sent('PATCH', /\/uploaded$/)).toEqual([])
   })
 
@@ -359,7 +367,7 @@ describe('a finish request that fails', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect(row.status).toBe('failed')
-    expect(row.error.message).toBe('system.uploadErrors.unknownError')
+    expect(row.error.message).toBe(sk.system.uploadErrors.unknownError)
     // If it stayed editable, it would be validated and saved with the rest of the queue.
     expect(row.canEditMetadata).toBe(false)
     expect(showError).toHaveBeenCalledTimes(1)

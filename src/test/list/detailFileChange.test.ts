@@ -101,6 +101,9 @@ const reads = () =>
 
 const menu = () => document.body.querySelector('.v-menu.v-overlay--active')
 
+// The failed requests the library of the case reported.
+let apiErrors: () => string[] = () => []
+
 const start = async () => {
   const ui = await startUploadUi({
     server,
@@ -108,6 +111,7 @@ const start = async () => {
     extSystem: { document: { slots: ['default', 'extra'] } },
     customForm: { document: [customField('title')] },
   })
+  apiErrors = ui.apiErrors
   const { useAuth } = await import('@/domains/system/auth/auth')
   const { currentUser, setCurrentUser } = useAuth().useCurrentUser('dam')
   setCurrentUser({
@@ -470,5 +474,6 @@ describe('the file card of the Info tab, when another file is made the main one 
     expect([reads(), detail.slot('default').main, detail.slot('extra').main]).toEqual([1, true, false])
     await detail.openInfo()
     expect(detail.info()).toEqual({ file: FIRST, type: 'application/pdf', route: PUBLIC })
+    expect(apiErrors()).toEqual([`/adm/v1/document/${SECOND}/asset/${ASSET}/main`])
   })
 })

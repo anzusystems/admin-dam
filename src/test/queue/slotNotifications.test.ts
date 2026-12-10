@@ -2,6 +2,7 @@ import { AssetFileFailReason, UploadQueueItemStatus, UploadQueueItemType } from 
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
 import { immediateScheduler } from '@/test/support/immediateScheduler'
 
 const assetWithItsFile = (): unknown => ({
@@ -96,6 +97,8 @@ const slotItem = (over: Record<string, unknown>) => ({
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
   // The store reads the asset a notification names shortly after it.
   // Here that is the next microtask, so a case that awaits the store has the read behind it.
   // The poll of a queue never runs.
@@ -115,7 +118,7 @@ const seed = (store: { queues: Record<string, unknown> }, items: unknown[]) => {
   }
 }
 
-const METADATA_FAILED = 'system.uploadErrors.metadataFailed'
+const METADATA_FAILED = sk.system.uploadErrors.metadataFailed
 
 /**
  * The asset cannot be read three times. From the third failure a row that misses its metadata says so.
@@ -360,7 +363,7 @@ describe('settling one item', () => {
     await store.queueItemMetadataProcessed('asset-1')
     expect(item.error.hasError).toBe(false)
     await store.queueItemMetadataProcessed('asset-1')
-    expect(item.error.message).toBe('system.uploadErrors.metadataFailed')
+    expect(item.error.message).toBe(sk.system.uploadErrors.metadataFailed)
 
     await store.queueItemProcessed('asset-1', 'file-1')
 
@@ -369,7 +372,7 @@ describe('settling one item', () => {
     expect(item.status).toBe(UploadQueueItemStatus.Uploaded)
     expect(item.canEditMetadata).toBe(false)
     expect(item.error.hasError).toBe(true)
-    expect(item.error.message).toBe('system.uploadErrors.metadataFailed')
+    expect(item.error.message).toBe(sk.system.uploadErrors.metadataFailed)
   })
 
   it('says nothing to a row that already has its metadata', async () => {
@@ -454,12 +457,16 @@ describe('settling one item', () => {
     const store = useUploadQueuesStore()
     const item = slotItem({ fileId: 'file-1' })
     seed(store as never, [item])
-    fetchImageFile.mockRejectedValue(new Error('the origin file is gone'))
+    const gone = new Error('the origin file is gone')
+    fetchImageFile.mockRejectedValue(gone)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     await store.queueItemDuplicate('asset-1', 'origin-1', 'image', 'file-1')
 
     expect(item.status).toBe(UploadQueueItemStatus.Uploaded)
     expect(item.isDuplicate).toBe(true)
+    expect(consoleError.mock.calls).toEqual([['uploadQueue: the duplicated file could not be read', gone]])
+    consoleError.mockRestore()
   })
 })
 

@@ -281,6 +281,7 @@ describe('the preview image of a video, saved while the card is changed again or
     await eventually(() => expect(picker()).toBeNull())
     await eventually(() => expect(card()).toEqual({ image: true, picture: 'saved' }))
     expect(saves()).toEqual([['/adm/v1/video/' + FIRST, null]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + FIRST])
   })
 
   /*
@@ -302,6 +303,7 @@ describe('the preview image of a video, saved while the card is changed again or
     await eventually(() => expect(ui.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([card(), pictureReads() - readBefore]).toEqual([{ image: true, picture: 'saved' }, 0])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + FIRST])
   })
 
   /*
@@ -330,6 +332,7 @@ describe('the preview image of a video, saved while the card is changed again or
       { image: false, picture: 'none' },
       [SYSTEM_ERROR, UPDATED, UPDATED],
     ])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + FIRST])
   })
 
   /*
@@ -352,6 +355,7 @@ describe('the preview image of a video, saved while the card is changed again or
     await eventually(() => expect(ui.alerts()).toEqual([UPDATED, SYSTEM_ERROR]))
 
     expect(card()).toEqual({ image: false, picture: 'none' })
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + FIRST])
   })
 
   it('does not take the image saved for the file of another slot for the saved one of the file it shows', async () => {
@@ -371,6 +375,7 @@ describe('the preview image of a video, saved while the card is changed again or
       ['/adm/v1/video/' + FIRST, '/adm/v1/video/' + SECOND],
       { image: false, picture: 'none' },
     ])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + SECOND])
   })
 
   /*
@@ -391,6 +396,7 @@ describe('the preview image of a video, saved while the card is changed again or
     await settled()
 
     expect(card()).toEqual({ image: true, picture: 'saved' })
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + FIRST])
   })
 
   /*

@@ -99,12 +99,13 @@ describe('the sign-in by the form', () => {
     server.on('POST', LOGIN, () => {
       throw httpError(400)
     })
-    const { page, alerts } = await openSignIn('form')
+    const { page, alerts, apiErrors } = await openSignIn('form')
 
     await signIn(page)
 
     await eventually(() => expect(alerts()).toEqual([FAILED]))
     expect([replaced, assigned]).toEqual([[], []])
+    expect(apiErrors()).toEqual(['/auth/login'])
   })
 })
 

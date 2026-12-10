@@ -91,9 +91,13 @@ describe('the route guard', () => {
   // With the address that failed to open: a retry used to land on the home page and drop the filter.
   it('sends a start-up that cannot read the configuration to the error page', async () => {
     const { beforeEachRoute } = await load()
-    loadDamPubConfig.mockRejectedValue(new Error('502'))
+    const failure = new Error('502')
+    loadDamPubConfig.mockRejectedValue(failure)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toEqual(failedAt)
+    expect(consoleError.mock.calls).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    consoleError.mockRestore()
   })
 
   it('gives the error page of a failed start-up the address that failed to open', async () => {
@@ -127,22 +131,30 @@ describe('the route guard', () => {
   it('still refuses a forbidden route when the configuration fails under a running application', async () => {
     const { beforeEachRoute } = await load()
     appInitialized = true
-    loadDamPubConfig.mockRejectedValue(new Error('502'))
+    const failure = new Error('502')
+    loadDamPubConfig.mockRejectedValue(failure)
     checkAbility.mockResolvedValue('/unauthorized')
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     // Answering the navigation here would skip the guard below on one failed configuration load.
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toBe('/unauthorized')
     expect(checkAbility).toHaveBeenCalledTimes(1)
+    expect(consoleError.mock.calls).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    consoleError.mockRestore()
   })
 
   it('does not throw a running application away over one failed load', async () => {
     const { beforeEachRoute } = await load()
     appInitialized = true
-    loadDamPubConfig.mockRejectedValue(new Error('502'))
+    const failure = new Error('502')
+    loadDamPubConfig.mockRejectedValue(failure)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     // The error page recovers with a full reload, which would drop the upload queue.
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toBeUndefined()
     expect(checkAbility).toHaveBeenCalledTimes(1)
+    expect(consoleError.mock.calls).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    consoleError.mockRestore()
   })
 
   it('lets the error page itself through', async () => {
@@ -156,11 +168,15 @@ describe('the route guard', () => {
   // A load that hangs used to be waited for twice, once for the page and once more for the redirect to the error page.
   it('does not load the configuration again on the way to the error page a failed load sent the user to', async () => {
     const { beforeEachRoute } = await load()
-    loadDamPubConfig.mockRejectedValue(new Error('timeout'))
+    const failure = new Error('timeout')
+    loadDamPubConfig.mockRejectedValue(failure)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toEqual(failedAt)
     expect(await beforeEachRoute({ ...failedAt, meta: { requiresAuth: false } } as never, fromNowhere)).toBeUndefined()
     expect(loadDamPubConfig).toHaveBeenCalledTimes(1)
+    expect(consoleError.mock.calls).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    consoleError.mockRestore()
   })
 
   // Its retry opens the failed page as a document, which loads the configuration itself.

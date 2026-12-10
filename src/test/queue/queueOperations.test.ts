@@ -3,6 +3,7 @@ import type { UploadQueueItem } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
 import {
   assetDetail,
   createFakeDam,
@@ -48,6 +49,8 @@ const A_LONG_TIME = 30 * 60_000
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
   const { useDamConfigStore } = await import('@anzusystems/common-admin')
   // The chunk size is 1024, so a 2000-byte file is sent in two chunks.
   seedDamConfig(useDamConfigStore(), 1024)

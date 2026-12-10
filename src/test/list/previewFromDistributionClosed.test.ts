@@ -260,5 +260,6 @@ describe('the preview image of a video picked from a distribution, the dialog cl
     await eventually(() => expect(ui.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([picture(), fileReads()]).toEqual([SAVED, before])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/video-1/distribution-preview/distribution-1'])
   })
 })

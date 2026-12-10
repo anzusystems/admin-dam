@@ -7,6 +7,7 @@ import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 
 import { i18n } from '@/plugins/i18n'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { assetDetail, assetFile, createFakeDam, httpError, queueRow, seedQueue } from '@/test/support/fakeDam'
 import type { FakeDam, FakeDamAnswer } from '@/test/support/fakeDam'
 
@@ -119,20 +120,24 @@ afterEach(() => {
 })
 
 describe('the refresh of a row processed while its read is on its way', () => {
-  const answers: Array<[string, () => FakeDamAnswer]> = [
+  // The last column is what the library writes down of the read.
+  const answers: Array<[string, () => FakeDamAnswer, string[]]> = [
     [
       'still on its way',
       () => ({ status: 200, data: assetDetail('asset-1', { mainFile: assetFile('file-1', 'stored') }) }),
+      [],
     ],
     [
       'with a 502',
       () => {
         throw httpError(502)
       },
+      ['/adm/v1/asset/asset-1'],
     ],
   ]
 
-  it.each(answers)('says nothing when that read answers %s', async (_how, answered) => {
+  it.each(answers)('says nothing when that read answers %s', async (_how, answered, reported) => {
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     const { store, rows, button } = await mountQueue([queueRow({ status: 'processing' })])
     const held: Array<() => void> = []
     server.assetBy(
@@ -158,14 +163,20 @@ describe('the refresh of a row processed while its read is on its way', () => {
     held.shift()!()
     await vi.waitFor(() => expect(button(rows[0]).disabled).toBe(false))
     expect(showWarningT).not.toHaveBeenCalled()
+    expect(apiErrors()).toEqual(reported)
   })
 
-  it.each(answers)('says something when that read answers %s and nothing came meanwhile', async (_how, answered) => {
-    const { rows, button } = await mountQueue([queueRow({ status: 'processing' })])
-    server.assetBy('asset-1', async () => answered().data)
+  it.each(answers)(
+    'says something when that read answers %s and nothing came meanwhile',
+    async (_how, answered, reported) => {
+      const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
+      const { rows, button } = await mountQueue([queueRow({ status: 'processing' })])
+      server.assetBy('asset-1', async () => answered().data)
 
-    await refresh(button(rows[0]))
+      await refresh(button(rows[0]))
 
-    expect(showWarningT).toHaveBeenCalledTimes(1)
-  })
+      expect(showWarningT).toHaveBeenCalledTimes(1)
+      expect(apiErrors()).toEqual(reported)
+    }
+  )
 })

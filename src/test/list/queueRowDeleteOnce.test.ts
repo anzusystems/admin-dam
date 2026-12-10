@@ -187,6 +187,7 @@ describe('the bin of a row of the mass-edit queue', () => {
     await queued.deleteRow(0)
 
     expect([deletesSent().length, queued.queued(), queued.deleting()]).toEqual([2, [], [false, true, false]])
+    expect(queued.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 
   it('leaves the bin of the row of another asset working while the delete of one is on its way', async () => {

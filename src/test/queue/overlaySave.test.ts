@@ -34,6 +34,7 @@ const UPDATED = 'Record was updated'
 const SYSTEM_ERROR = 'System error, try again later or contact administrator'
 const FIX = 'Please, fix these errors'
 const BULK = /^\/adm\/v1\/asset\/metadata-bulk-update$/
+const BULK_URL = '/adm/v1/asset/metadata-bulk-update'
 const LIST = /^\/adm\/v1\/asset\/licence\/search$/
 
 // Put into the queue as is: nothing is known of what the server has, so the save sends such a row whole.
@@ -60,19 +61,22 @@ const failWith = (error: () => Error) => () => {
  * A validation refusal names the field by its key in the batch that was sent.
  * The index is the place of the asset in that batch. The user is told the field name as the form shows it.
  */
-const refusals: Array<[string, () => FakeDamAnswer, string]> = [
-  ['a server error', failWith(() => httpError(500)), SYSTEM_ERROR],
-  ['no access', failWith(() => httpError(403)), "Access denied, you don't have correct rights for this action"],
+// The last column is what the library writes down of the failure: neither a refusal of the user nor a timeout.
+const refusals: Array<[string, () => FakeDamAnswer, string, string[]]> = [
+  ['a server error', failWith(() => httpError(500)), SYSTEM_ERROR, [BULK_URL]],
+  ['no access', failWith(() => httpError(403)), "Access denied, you don't have correct rights for this action", []],
   [
     'a validation error',
     failWith(() => validationError({ '[0].customData.title': ['error_field_empty'] })),
     FIX + '\nTitle of the photo: Required field is empty.',
+    [],
   ],
-  ['an answer other than 200', () => ({ status: 204 }), SYSTEM_ERROR],
+  ['an answer other than 200', () => ({ status: 204 }), SYSTEM_ERROR, [BULK_URL]],
   [
     'no answer in time',
     failWith(() => new AxiosError('timeout of 30000ms exceeded', AxiosError.ECONNABORTED)),
     'Request to API timed out.',
+    [],
   ],
 ]
 
@@ -267,11 +271,11 @@ describe('the overlay of the uploads', () => {
 
     it.each(refusals)(
       'keeps the queue, reads no list and says why when the save fails: %s',
-      async (_name, refuse, alert) => {
+      async (_name, refuse, alert, reported) => {
         server.on('PATCH', BULK, refuse)
         // The asset exists: a server error is not taken for an asset deleted meanwhile.
         server.asset(assetDetail('asset-1'))
-        const { save, alerts, held, shown } = await mountOverlay([editable('asset-1')], namedTitle)
+        const { save, alerts, held, shown, apiErrors } = await mountOverlay([editable('asset-1')], namedTitle)
 
         save().click()
         await eventually(() => expect(server.sent('PATCH', BULK)).toHaveLength(1))
@@ -282,6 +286,7 @@ describe('the overlay of the uploads', () => {
         expect(alerts()).toEqual([alert])
         expect(server.sent('GET', LIST)).toEqual([])
         expect([held(), shown()]).toEqual([1, 'full'])
+        expect(apiErrors()).toEqual(reported)
       }
     )
 
@@ -377,11 +382,11 @@ describe('the overlay of the uploads', () => {
 
     it.each(refusals)(
       'keeps the queue and the overlay, and says why, when the save fails: %s',
-      async (_name, refuse, alert) => {
+      async (_name, refuse, alert, reported) => {
         server.on('PATCH', BULK, refuse)
         // The asset exists: a server error is not taken for an asset deleted meanwhile.
         server.asset(assetDetail('asset-1'))
-        const { saveAndFinish, alerts, held, shown } = await mountOverlay([editable('asset-1')], namedTitle)
+        const { saveAndFinish, alerts, held, shown, apiErrors } = await mountOverlay([editable('asset-1')], namedTitle)
 
         saveAndFinish()?.click()
         await eventually(() => expect(server.sent('PATCH', BULK)).toHaveLength(1))
@@ -390,6 +395,7 @@ describe('the overlay of the uploads', () => {
         expect(alerts()).toEqual([alert])
         expect([held(), shown()]).toEqual([1, 'full'])
         expect(server.sent('GET', LIST)).toEqual([])
+        expect(apiErrors()).toEqual(reported)
       }
     )
   })
@@ -991,21 +997,25 @@ describe('the overlay of the assets picked for mass edit', () => {
       expect(server.sent('PATCH')).toEqual([])
     })
 
-    it.each(refusals)('keeps them all, and says why, when the save fails: %s', async (_name, refuse, alert) => {
-      server.on('PATCH', BULK, refuse)
-      // The asset exists: a server error is not taken for an asset deleted meanwhile.
-      server.asset(assetDetail('asset-1'))
-      const { save, alerts, held, shown, ticked } = await mountOverlay([picked('asset-1')], namedTitle)
+    it.each(refusals)(
+      'keeps them all, and says why, when the save fails: %s',
+      async (_name, refuse, alert, reported) => {
+        server.on('PATCH', BULK, refuse)
+        // The asset exists: a server error is not taken for an asset deleted meanwhile.
+        server.asset(assetDetail('asset-1'))
+        const { save, alerts, held, shown, ticked, apiErrors } = await mountOverlay([picked('asset-1')], namedTitle)
 
-      save().click()
-      await eventually(() => expect(server.sent('PATCH', BULK)).toHaveLength(1))
-      await eventually(() =>
-        expect([save().disabled, save().classList.contains('v-btn--loading')]).toEqual([false, false])
-      )
+        save().click()
+        await eventually(() => expect(server.sent('PATCH', BULK)).toHaveLength(1))
+        await eventually(() =>
+          expect([save().disabled, save().classList.contains('v-btn--loading')]).toEqual([false, false])
+        )
 
-      expect(alerts()).toEqual([alert])
-      expect([held(), shown(), ticked()]).toEqual([1, 'full', ['asset-1']])
-    })
+        expect(alerts()).toEqual([alert])
+        expect([held(), shown(), ticked()]).toEqual([1, 'full', ['asset-1']])
+        expect(apiErrors()).toEqual(reported)
+      }
+    )
   })
 
   describe('its "save and finish" button', () => {
@@ -1044,19 +1054,26 @@ describe('the overlay of the assets picked for mass edit', () => {
       expect([held(), shown(), ticked()]).toEqual([1, 'full', ['asset-1']])
     })
 
-    it.each(refusals)('keeps them all, and says why, when the save fails: %s', async (_name, refuse, alert) => {
-      server.on('PATCH', BULK, refuse)
-      // The asset exists: a server error is not taken for an asset deleted meanwhile.
-      server.asset(assetDetail('asset-1'))
-      const { saveAndFinish, alerts, held, shown, ticked } = await mountOverlay([picked('asset-1')], namedTitle)
+    it.each(refusals)(
+      'keeps them all, and says why, when the save fails: %s',
+      async (_name, refuse, alert, reported) => {
+        server.on('PATCH', BULK, refuse)
+        // The asset exists: a server error is not taken for an asset deleted meanwhile.
+        server.asset(assetDetail('asset-1'))
+        const { saveAndFinish, alerts, held, shown, ticked, apiErrors } = await mountOverlay(
+          [picked('asset-1')],
+          namedTitle
+        )
 
-      saveAndFinish().click()
-      await eventually(() => expect(server.sent('PATCH', BULK)).toHaveLength(1))
-      await eventually(() => expect(saveAndFinish().classList.contains('v-btn--loading')).toBe(false))
+        saveAndFinish().click()
+        await eventually(() => expect(server.sent('PATCH', BULK)).toHaveLength(1))
+        await eventually(() => expect(saveAndFinish().classList.contains('v-btn--loading')).toBe(false))
 
-      expect(alerts()).toEqual([alert])
-      expect([held(), shown(), ticked()]).toEqual([1, 'full', ['asset-1']])
-    })
+        expect(alerts()).toEqual([alert])
+        expect([held(), shown(), ticked()]).toEqual([1, 'full', ['asset-1']])
+        expect(apiErrors()).toEqual(reported)
+      }
+    )
   })
 
   describe('its close button', () => {

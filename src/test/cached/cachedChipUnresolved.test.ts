@@ -136,12 +136,19 @@ describe('the author chip', () => {
     server.on('GET', AUTHORS, () => {
       throw new Error('the server is down')
     })
+    // The library writes the failed request and the batch it could not read to the console, the second for Sentry.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const chip = await mountChip()
 
     await chip.answered()
 
     expect(chip.text()).toBe('#' + chip.id)
     expect(chip.spinning()).toBe(false)
+    expect(consoleError.mock.calls).toEqual([
+      [`Api error: /adm/v1/author/ext-system/1/search?limit=1&offset=0&order[id]=asc&id=${chip.id}`, expect.any(Error)],
+      ['[common-admin]', expect.any(Error)],
+    ])
+    consoleError.mockRestore()
   })
 
   it('shows the name after all when the record is asked for again and is there', async () => {

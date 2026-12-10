@@ -62,5 +62,6 @@ describe('the detail told that its main file is processed', () => {
 
     await eventually(() => expect(detail.asset?.mainFile?.fileAttributes.status).toBe('processed'))
     expect(server.assetReads('asset-1')).toBe(2)
+    expect(ui.apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })

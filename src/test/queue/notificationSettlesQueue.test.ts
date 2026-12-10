@@ -2,6 +2,8 @@ import type { AssetDetailItemDto, DamAssetTypeType, UploadQueueItem } from '@anz
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import {
   assetDetail,
   assetFile,
@@ -60,16 +62,19 @@ const A_LONG_TIME = 30 * 60_000
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
   const { envConfig } = await import('@/shared/EnvConfigService')
   envConfig.uploadStatusFallback = true
-  const { useDamConfigStore } = await import('@anzusystems/common-admin')
-  seedDamConfig(useDamConfigStore())
+  const library = await import('@anzusystems/common-admin')
+  const apiErrors = reportApiErrors(library)
+  seedDamConfig(library.useDamConfigStore())
   const { initAppNotificationListeners } = await import('@/domains/system/composables/appNotificationListeners')
   initAppNotificationListeners()
   const { useUploadQueuesStore } = await import('@/domains/coreDam/asset/store/uploadQueuesStore')
   const { useAssetDetailStore } = await import('@/domains/coreDam/asset/store/assetDetailStore')
 
-  return { store: useUploadQueuesStore(), detailStore: useAssetDetailStore() }
+  return { store: useUploadQueuesStore(), detailStore: useAssetDetailStore(), apiErrors }
 }
 
 const notify = async (name: string, data: Record<string, unknown>) => {
@@ -115,7 +120,7 @@ describe('a notification that the file is processed', () => {
     const [row] = seedQueue(store, GLOBAL, [
       queueRow({
         status: 'processing',
-        error: { hasError: true, message: 'system.uploadErrors.processingTooLong', assetFileFailReason: 'unknown' },
+        error: { hasError: true, message: sk.system.uploadErrors.processingTooLong, assetFileFailReason: 'unknown' },
       }),
     ])
     server.asset(assetDetail('asset-1', { mainFileSingleUse: true }))
@@ -255,7 +260,7 @@ describe('a mass-edit row whose file was still being processed when its batch an
     ] as never)
     await vi.advanceTimersByTimeAsync(0)
     const [picked] = store.getQueueItems(EDIT)
-    expect([picked.status, picked.error.message]).toEqual(['failed', 'system.uploadErrors.assetFileStillProcessing'])
+    expect([picked.status, picked.error.message]).toEqual(['failed', sk.system.uploadErrors.assetFileStillProcessing])
     server.asset(draft(failedFile('invalid_mime_type')))
     await failed('invalid_mime_type')
 
@@ -266,7 +271,7 @@ describe('a mass-edit row whose file was still being processed when its batch an
     expect([picked.status, picked.canEditMetadata, picked.keywords]).toEqual(['failed', false, []])
     expect(picked.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.metadataUnavailable',
+      message: sk.system.uploadErrors.metadataUnavailable,
       assetFileFailReason: 'none',
     })
   })
@@ -295,7 +300,7 @@ describe('a notification that the file failed', () => {
       queueRow({
         status: 'processing',
         canEditMetadata: true,
-        error: { hasError: true, message: 'system.uploadErrors.processingTooLong', assetFileFailReason: 'none' },
+        error: { hasError: true, message: sk.system.uploadErrors.processingTooLong, assetFileFailReason: 'none' },
       }),
     ])
     server.asset(draft(failedFile('invalid_size')))
@@ -324,15 +329,15 @@ describe('a notification that the file failed', () => {
   })
 
   it('is what is wrong with the row from then on, not the metadata that could not be read before it', async () => {
-    const { store } = await load()
+    const { store, apiErrors } = await load()
     const [row] = seedQueue(store, GLOBAL, [queueRow({ status: 'processing' })])
     server.assetBy('asset-1', () => {
       throw new Error('the asset service is down')
     })
     await metadata()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(server.assetReads('asset-1')).toBe(3)
-    expect([row.canEditMetadata, row.error.message]).toEqual([false, 'system.uploadErrors.metadataFailed'])
+    expect([server.assetReads('asset-1'), apiErrors()]).toEqual([3, ['/adm/v1/asset/asset-1']])
+    expect([row.canEditMetadata, row.error.message]).toEqual([false, sk.system.uploadErrors.metadataFailed])
 
     server.asset(draft(failedFile('invalid_checksum')))
     await failed('invalid_checksum')
@@ -379,7 +384,7 @@ describe('a notification that the file is a duplicate', () => {
         status: 'processing',
         assetType,
         canEditMetadata: true,
-        error: { hasError: true, message: 'system.uploadErrors.processingTooLong', assetFileFailReason: 'none' },
+        error: { hasError: true, message: sk.system.uploadErrors.processingTooLong, assetFileFailReason: 'none' },
       }),
     ])
     server.asset(
@@ -480,13 +485,13 @@ describe('a notification that the metadata is processed', () => {
   })
 
   it('reaches the row after all when it could not be read the first time', async () => {
-    const { store } = await load()
+    const { store, apiErrors } = await load()
     const [row] = seedQueue(store, GLOBAL, [queueRow({ status: 'uploaded', assetStatus: 'with_file' })])
     server.assetBy('asset-1', () => {
       throw new Error('the asset service is down')
     })
     await metadata()
-    expect([row.status, row.canEditMetadata]).toEqual(['uploaded', false])
+    expect([row.status, row.canEditMetadata, apiErrors()]).toEqual(['uploaded', false, ['/adm/v1/asset/asset-1']])
 
     server.asset(assetDetail('asset-1'))
     await metadata()
@@ -651,7 +656,7 @@ describe('a mass-edit row its batch load left out', () => {
     ] as never)
     await vi.advanceTimersByTimeAsync(0)
     const [picked] = store.getQueueItems(EDIT)
-    expect([picked.status, picked.error.message]).toEqual(['failed', 'system.uploadErrors.metadataUnavailable'])
+    expect([picked.status, picked.error.message]).toEqual(['failed', sk.system.uploadErrors.metadataUnavailable])
 
     return picked
   }
@@ -676,7 +681,7 @@ describe('a mass-edit row its batch load left out', () => {
     await processed()
 
     expect([picked.status, picked.canEditMetadata, picked.assetStatus]).toEqual(['failed', false, 'with_file'])
-    expect([picked.error.hasError, picked.error.message]).toEqual([true, 'system.uploadErrors.metadataUnavailable'])
+    expect([picked.error.hasError, picked.error.message]).toEqual([true, sk.system.uploadErrors.metadataUnavailable])
   })
 
   it('is not given them once its file has failed', async () => {
@@ -705,7 +710,7 @@ describe('a mass-edit row its batch load left out', () => {
     expect([picked.status, picked.canEditMetadata, picked.keywords]).toEqual(['failed', false, []])
     expect(picked.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.metadataUnavailable',
+      message: sk.system.uploadErrors.metadataUnavailable,
       assetFileFailReason: 'none',
     })
 

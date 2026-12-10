@@ -190,6 +190,7 @@ describe('the bin of a row of the mass-edit queue', () => {
       [false, false, false],
       { beingDeleted: false, saveDisabled: false },
     ])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 })
 

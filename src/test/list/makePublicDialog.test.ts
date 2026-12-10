@@ -213,6 +213,7 @@ describe('the dialog that makes the file of an asset public', () => {
         2,
       ])
       expect(ui.alerts()).toEqual([SYSTEM_ERROR, UPDATED])
+      expect(ui.apiErrors()).toEqual([`/adm/v1/${of}/file-2/make-public`])
     }
   )
 
@@ -240,6 +241,7 @@ describe('the dialog that makes the file of an asset public', () => {
       ['/adm/v1/image/file-2/make-public', undefined],
     ])
     expect(route()).toBe(PUBLIC)
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/file-2/make-public'])
   })
 
   /*

@@ -76,6 +76,8 @@ const openProvider = async (address: typeof FIRST | typeof SECOND) => {
   useExternalProviderAssetListFilter().filterData.term = 'cat'
   ui.router.addRoute({ path: '/assets', name: '/(coreDam)/assets', component: { render: () => null } })
   ui.router.addRoute({ path: '/not-found', component: { render: () => null } })
+  // The other page the bar of the page links to.
+  ui.router.addRoute({ path: '/settings', component: { render: () => null } })
   ui.router.addRoute({
     path: '/external-providers/:provider',
     name: '/(coreDam)/external-providers/[provider]',

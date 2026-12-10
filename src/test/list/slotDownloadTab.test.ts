@@ -222,6 +222,7 @@ describe('"Download" of the menu of a row of the Slots tab', () => {
     await answer(false)
 
     expect([browser.given[0].sentTo, browser.given[0].closed, ui.alerts()]).toEqual([[], true, [SYSTEM_ERROR]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/file-3/download-link'])
   })
 
   it('neither sends nor closes a tab the user took to another site while the address was asked for', async () => {

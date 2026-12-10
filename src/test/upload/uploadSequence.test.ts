@@ -4,6 +4,7 @@ import type { UploadQueueItem } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
 import { createFakeDam, queueRow, seedDamConfig, seedQueue, stubFileReader } from '@/test/support/fakeDam'
 import type { FakeDam, FakeDamRequest } from '@/test/support/fakeDam'
 
@@ -39,6 +40,8 @@ const CHUNK = 1024
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
   const { useDamConfigStore } = await import('@anzusystems/common-admin')
   seedDamConfig(useDamConfigStore(), CHUNK)
   const { useUploadQueuesStore } = await import('@/domains/coreDam/asset/store/uploadQueuesStore')
@@ -239,12 +242,12 @@ describe('a row that has no file to send', () => {
     expect(broken.status).toBe('failed')
     expect(broken.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.unknownError',
+      message: sk.system.uploadErrors.unknownError,
       assetFileFailReason: 'none',
     })
     expect(broken.assetId).toBeNull()
     expect(showError).toHaveBeenCalledTimes(1)
-    expect(showError).toHaveBeenCalledWith('system.uploadErrors.unknownError')
+    expect(showError).toHaveBeenCalledWith(sk.system.uploadErrors.unknownError)
     expect(next.status).toBe('processing')
     expect(server.sent('POST', /\/image\/licence\/1$/)).toHaveLength(3)
     expect([store.getQueueProcessedCount(QUEUE), store.getQueueTotalCount(QUEUE)]).toEqual([1, 4])
