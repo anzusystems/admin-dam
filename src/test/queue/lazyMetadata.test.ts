@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import sk from '@/locales/sk'
+import { takeConsole } from '@/test/takeConsole'
 
 const fetchAssetListByIds = vi.fn(async (): Promise<unknown[]> => [])
 
@@ -118,7 +119,7 @@ describe('assets picked for mass edit', () => {
     const store = useUploadQueuesStore()
     const down = new Error('the asset service is down')
     fetchAssetListByIds.mockRejectedValueOnce(down)
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     await store.addByAssets(QUEUE, [listedAsset('asset-1')] as never)
     await vi.waitFor(() => expect(itemsOf(store as never)[0].status).not.toBe(UploadQueueItemStatus.Loading))
@@ -129,8 +130,7 @@ describe('assets picked for mass edit', () => {
     // Overlapping selections fetch the same asset twice.
     // In order, the second fetch has the metadata the first one warned about, so the warning must go.
     expect(itemsOf(store as never)[0].error.hasError).toBe(false)
-    expect(consoleError.mock.calls).toEqual([[LOAD_FAILED, down]])
-    consoleError.mockRestore()
+    expect(errors()).toEqual([[LOAD_FAILED, down]])
   })
 
   it('fails all of them when the metadata call itself does', async () => {
@@ -138,7 +138,7 @@ describe('assets picked for mass edit', () => {
     const store = useUploadQueuesStore()
     const down = new Error('the asset service is down')
     fetchAssetListByIds.mockRejectedValue(down)
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     await store.addByAssets(QUEUE, [listedAsset('asset-1'), listedAsset('asset-2')] as never)
     await vi.waitFor(() => expect(itemsOf(store as never)[1].status).not.toBe(UploadQueueItemStatus.Loading))
@@ -146,8 +146,7 @@ describe('assets picked for mass edit', () => {
     // Fire-and-forget: a rejection here used to leave every item being fetched on `Loading`.
     const statuses = itemsOf(store as never).map((item) => item.status)
     expect(statuses).toEqual([UploadQueueItemStatus.Failed, UploadQueueItemStatus.Failed])
-    expect(consoleError.mock.calls).toEqual([[LOAD_FAILED, down]])
-    consoleError.mockRestore()
+    expect(errors()).toEqual([[LOAD_FAILED, down]])
   })
 })
 
@@ -260,7 +259,7 @@ describe('an asset picked for mass edit whose file the server may still be proce
     async (_how, endBatch, logged) => {
       vi.useFakeTimers()
       onTestFinished(() => void vi.useRealTimers())
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const errors = takeConsole('error')
       const { useUploadQueuesStore } = await load()
       const store = useUploadQueuesStore()
       let answerBatch: (assets: unknown[]) => void = () => undefined
@@ -295,8 +294,7 @@ describe('an asset picked for mass edit whose file the server may still be proce
         ['keyword-typed'],
       ])
       expect([row.error.hasError, row.error.message]).toEqual([false, ''])
-      expect(consoleError.mock.calls).toEqual(logged)
-      consoleError.mockRestore()
+      expect(errors()).toEqual(logged)
     }
   )
 
@@ -521,7 +519,7 @@ describe('mass operations on assets picked for mass edit', () => {
   it('leave out a row whose metadata never came, as the bulk save does', async () => {
     const { fail, fillAll, rows, written } = await pickTwo()
     const down = new Error('the asset service is down')
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     fail(down)
     await vi.waitFor(() => expect(rows().map((row) => row.status)).toEqual(['failed', 'failed']))
@@ -531,7 +529,6 @@ describe('mass operations on assets picked for mass edit', () => {
       [undefined, [], []],
       [undefined, [], []],
     ])
-    expect(consoleError.mock.calls).toEqual([[LOAD_FAILED, down]])
-    consoleError.mockRestore()
+    expect(errors()).toEqual([[LOAD_FAILED, down]])
   })
 })

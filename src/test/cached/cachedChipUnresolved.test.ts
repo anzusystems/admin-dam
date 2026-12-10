@@ -7,6 +7,7 @@ import * as components from 'vuetify/components'
 
 import { createFakeDam } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
+import { takeConsole } from '@/test/takeConsole'
 
 /*
  * Library chip that shows an author by id, over the real cache and a fake server. Bug:
@@ -137,18 +138,17 @@ describe('the author chip', () => {
       throw new Error('the server is down')
     })
     // The library writes the failed request and the batch it could not read to the console, the second for Sentry.
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
     const chip = await mountChip()
 
     await chip.answered()
 
     expect(chip.text()).toBe('#' + chip.id)
     expect(chip.spinning()).toBe(false)
-    expect(consoleError.mock.calls).toEqual([
+    expect(errors()).toEqual([
       [`Api error: /adm/v1/author/ext-system/1/search?limit=1&offset=0&order[id]=asc&id=${chip.id}`, expect.any(Error)],
       ['[common-admin]', expect.any(Error)],
     ])
-    consoleError.mockRestore()
   })
 
   it('shows the name after all when the record is asked for again and is there', async () => {

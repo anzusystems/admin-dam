@@ -3,6 +3,8 @@ import { AxiosError } from 'axios'
 import type { AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { takeConsole } from '@/test/takeConsole'
+
 // What the installed one answers: the user on success, `undefined` on any failure - and a failure leaves whoever was
 // there before in the store.
 const fetchCurrentUser = vi.fn(async (): Promise<unknown> => undefined)
@@ -91,11 +93,10 @@ describe('a private configuration that will not load', () => {
   it('still calls an outage an outage', async () => {
     const { createAppInitialize } = await load()
     loadDamPrvConfig.mockRejectedValue(CONFIG_REJECTION)
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     expect(await createAppInitialize(route())).toBe('/error')
-    expect(consoleError).toHaveBeenCalledWith('appInitialize: private configuration failed to load', CONFIG_REJECTION)
-    consoleError.mockRestore()
+    expect(errors()).toEqual([['appInitialize: private configuration failed to load', CONFIG_REJECTION]])
   })
 })
 

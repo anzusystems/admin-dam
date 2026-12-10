@@ -13,6 +13,7 @@ import {
   stubFileReader,
 } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
+import { takeConsole } from '@/test/takeConsole'
 
 let server: FakeDam
 
@@ -165,18 +166,17 @@ describe('a read that finds the file a duplicate', () => {
     server.fileBy('image', 'file-origin', () => {
       throw new Error('the origin file is gone')
     })
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     await vi.advanceTimersByTimeAsync(ONE_READ)
 
     expect([row.status, row.isDuplicate, row.canEditMetadata]).toEqual(['uploaded', true, false])
     expect([row.fileId, row.duplicateAssetId]).toEqual(['file-1', null])
     // The library writes the failed request down, and the store what it could not read.
-    expect(consoleError.mock.calls).toEqual([
+    expect(errors()).toEqual([
       ['Api error: /adm/v1/image/file-origin', expect.any(Error)],
       ['uploadQueue: the duplicated file could not be read', expect.any(Error)],
     ])
-    consoleError.mockRestore()
   })
 })
 

@@ -15,6 +15,7 @@ import {
   stubFileReader,
 } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
+import { takeConsole } from '@/test/takeConsole'
 
 let server: FakeDam
 const showError = vi.fn()
@@ -257,7 +258,7 @@ describe('the queues emptied by their reset', () => {
     server.on('GET', /^\/adm\/v1\/asset\/ext-system\/1\/ids\/.+$/, () => {
       throw down
     })
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
     await store.addByAssets(EDIT, [
       {
         id: 'asset-1',
@@ -270,8 +271,7 @@ describe('the queues emptied by their reset', () => {
     await vi.advanceTimersByTimeAsync(0)
     const [left] = store.getQueueItems(EDIT)
     expect([left.status, left.error.message]).toEqual(['failed', sk.system.uploadErrors.metadataUnavailable])
-    expect(consoleError.mock.calls).toEqual([['uploadQueue: additional metadata could not be loaded', down]])
-    consoleError.mockRestore()
+    expect(errors()).toEqual([['uploadQueue: additional metadata could not be loaded', down]])
 
     store.reset()
     const [row] = seedQueue(store, EDIT, [

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import sk from '@/locales/sk'
 import { immediateScheduler } from '@/test/support/immediateScheduler'
+import { takeConsole } from '@/test/takeConsole'
 
 const assetWithItsFile = (): unknown => ({
   id: 'asset-1',
@@ -459,14 +460,13 @@ describe('settling one item', () => {
     seed(store as never, [item])
     const gone = new Error('the origin file is gone')
     fetchImageFile.mockRejectedValue(gone)
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     await store.queueItemDuplicate('asset-1', 'origin-1', 'image', 'file-1')
 
     expect(item.status).toBe(UploadQueueItemStatus.Uploaded)
     expect(item.isDuplicate).toBe(true)
-    expect(consoleError.mock.calls).toEqual([['uploadQueue: the duplicated file could not be read', gone]])
-    consoleError.mockRestore()
+    expect(errors()).toEqual([['uploadQueue: the duplicated file could not be read', gone]])
   })
 })
 

@@ -15,6 +15,7 @@ import {
   validationError,
 } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
+import { takeConsole } from '@/test/takeConsole'
 
 let server: FakeDam
 const showError = vi.fn()
@@ -313,13 +314,12 @@ describe('a chunk the server refuses', () => {
       throw badRequest
     })
     // The library writes each refused chunk to Sentry, which without a client writes it to the console.
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = takeConsole('error')
 
     store.processUpload(QUEUE)
     await vi.advanceTimersByTimeAsync(EVERY_RETRY)
     stopWatching()
-    expect(consoleError.mock.calls).toEqual(Array.from({ length: 4 }, () => ['[common-admin]', badRequest]))
-    consoleError.mockRestore()
+    expect(errors()).toEqual(Array.from({ length: 4 }, () => ['[common-admin]', badRequest]))
 
     expect(texts).toEqual([sk.system.uploadErrors.unknownError])
     expect(chunks).toBe(4)
