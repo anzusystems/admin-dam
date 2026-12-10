@@ -58,6 +58,7 @@ const mountColours = async (ui: UploadUi, inForm = false) => {
     provide(ui.library.FilterConfigKey, { fields: { color: { default: [], titleT: undefined } } } as never)
     provide(ui.library.FilterDataKey, data as never)
     provide(ui.library.FilterSelectedKey, ref(new Map()) as never)
+    provide(ui.library.FilterSubmitResetCounterKey, ref(0))
     const filter = () => h(FilterClosestColor, { name: 'color' })
 
     return () =>

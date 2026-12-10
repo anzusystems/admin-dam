@@ -286,6 +286,7 @@ describe('a save of the mass edit that saves the asset of the panel with metadat
     ;(await massButton(list, SAVE)).click()
     await settled()
     expect(questions()).toHaveLength(1)
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   /*
@@ -332,6 +333,7 @@ describe('a save of the mass edit that saves the asset of the panel with metadat
       answerSave()
       await eventually(() => expect(panel().querySelector('textarea')?.value).toBe(title))
       expect(standsOut(list.save())).toBe(!saved)
+      expect(list.apiErrors()).toEqual(saved ? [] : ['/adm/v1/asset/metadata-bulk-update'])
     }
   )
 

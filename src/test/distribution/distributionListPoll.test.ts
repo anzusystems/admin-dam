@@ -6,6 +6,7 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { createFakeDam } from '@/test/support/fakeDam'
 import type { FakeDam, FakeDamAnswer } from '@/test/support/fakeDam'
 
@@ -112,12 +113,15 @@ const AssetDetailSidebarDistribution = (
   await import('@/domains/coreDam/asset/components/detail/components/distribution/AssetDetailSidebarDistribution.vue')
 ).default
 const { useDistributionListStore } = await import('@/domains/coreDam/asset/store/distributionListStore')
-const { defaultApiErrorLogger, setApiErrorLogger } = await import('@anzusystems/common-admin')
+const library = await import('@anzusystems/common-admin')
+const { defaultApiErrorLogger, setApiErrorLogger } = library
 const { DISTRIBUTION_LIST_POLL, distributionListPollDelay } =
   await import('@/domains/coreDam/asset/composables/distributionListPoll')
 
 const LIST = /^\/adm\/v1\/distribution\/asset\/asset-1$/
 const LIST_OF_THE_NEXT_ASSET = /^\/adm\/v1\/distribution\/asset\/asset-2$/
+// What the library writes down of a read that fails. The poll has it write down only the first of a row of them.
+const READ = '/adm/v1/distribution/asset/asset-1?limit=25&offset=0'
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const LONG = 60 * MINUTE
@@ -304,6 +308,7 @@ describe('the rhythm of reading the distribution list again', () => {
   })
 
   it('makes the tab read less and less often while its reads fail, down to once in five minutes', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributing')]
     await mountTab()
     server.on('GET', LIST, () => {
@@ -313,6 +318,7 @@ describe('the rhythm of reading the distribution list again', () => {
     await vi.advanceTimersByTimeAsync(20 * MINUTE)
 
     expect(readAt()).toEqual([0, 15, 30, 60, 120, 240, 540, 840, 1140])
+    expect(apiErrors()).toEqual([READ])
   })
 })
 
@@ -391,6 +397,7 @@ describe('the distribution tab, while a listed distribution is under way', () =>
   })
 
   it('says nothing about a read that failed, keeps the list and goes on reading', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'waiting')]
     const { rows } = await mountTab()
     server.on('GET', LIST, () => {
@@ -402,6 +409,7 @@ describe('the distribution tab, while a listed distribution is under way', () =>
 
     expect(alerts.showErrorsDefault).not.toHaveBeenCalled()
     expect(rows()).toEqual(['dist-1:waiting'])
+    expect(apiErrors()).toEqual([READ])
   })
 
   // Later failures repeat the first one, so the poll asks for them not to be logged.
@@ -435,6 +443,7 @@ describe('the distribution tab, while a listed distribution is under way', () =>
   })
 
   it('is back in its rhythm after a read that succeeded', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'waiting')]
     const { rows } = await mountTab()
     let down = true
@@ -456,6 +465,7 @@ describe('the distribution tab, while a listed distribution is under way', () =>
     await untilNextRead()
     expect(now() - succeededAt).toBe(LAST_STEP)
     expect(LAST_STEP).toBeLessThan(LAST_FAILURE_STEP)
+    expect(apiErrors()).toEqual([READ])
   })
 })
 
@@ -575,6 +585,7 @@ describe('the distribution tab, when no listed distribution is under way', () =>
 
 describe('the distribution tab, when a distribution gets under way after reads had failed', () => {
   it('starts from the first step: the failures belonged to the reads before', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributing')]
     const { store } = await mountTab()
     server.on('GET', LIST, () => {
@@ -592,6 +603,7 @@ describe('the distribution tab, when a distribution gets under way after reads h
     await untilNextRead()
 
     expect(now() - underWayAt).toBe(FIRST_STEP)
+    expect(apiErrors()).toEqual([READ, READ])
   })
 })
 
@@ -671,9 +683,14 @@ describe('the distribution tab, once it is closed', () => {
 describe('the distribution tab, when a read the user asked for fails', () => {
   // The list belongs to this asset. Emptying it would also end the background reading for good.
   it.each([
-    ['a reload', (tab: Awaited<ReturnType<typeof mountTab>>) => tab.reload()],
-    ['the next page', (tab: Awaited<ReturnType<typeof mountTab>>) => tab.nextPage()],
-  ])('shows the error and keeps the list it had, and goes on reading behind it: %s', async (_name, ask) => {
+    ['a reload', (tab: Awaited<ReturnType<typeof mountTab>>) => tab.reload(), READ],
+    [
+      'the next page',
+      (tab: Awaited<ReturnType<typeof mountTab>>) => tab.nextPage(),
+      '/adm/v1/distribution/asset/asset-1?limit=25&offset=25',
+    ],
+  ])('shows the error and keeps the list it had, and goes on reading behind it: %s', async (_name, ask, read) => {
+    const apiErrors = reportApiErrors(library)
     // A full page with one after it, so that the tab offers the next.
     const page = (status: string) =>
       Array.from({ length: 25 }, (_value, index) => distribution('dist-' + index, status))
@@ -696,6 +713,7 @@ describe('the distribution tab, when a read the user asked for fails', () => {
     await untilNextRead()
 
     expect(tab.rows()[0]).toBe('dist-0:distributed')
+    expect(apiErrors()).toEqual([read])
   })
 
   // Two reads of the tab can be on the wire at once. How the older one ends says nothing about what the newer one read.
@@ -734,6 +752,7 @@ describe('the distribution tab, when a read the user asked for fails', () => {
 
   // The background reading answers after the list, and its answer is newer: the asset has no distributions any more.
   it('says there is nothing to show when the reading behind the list it kept then finds it empty', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributing')]
     const tab = await mountTab()
     server.on('GET', LIST, () => {
@@ -750,6 +769,7 @@ describe('the distribution tab, when a read the user asked for fails', () => {
     expect(tab.rows()).toEqual([])
     expect(tab.text()).toContain(NOTHING_TO_SHOW)
     expect([tab.text().includes(NOT_LOADED), tab.tryAgain()]).toEqual([false, null])
+    expect(apiErrors()).toEqual([READ])
   })
 })
 
@@ -848,6 +868,7 @@ describe('the distribution tab, when it reads its list while a read of its own i
   it.each(GIVEN_UP)(
     'says that the later read failed, once, and keeps its list, when the older one %s',
     async (_how, answered) => {
+      const apiErrors = reportApiErrors(library)
       listed = two
       const tab = await mountTab()
       const older = holdNextRead(answered)
@@ -866,12 +887,14 @@ describe('the distribution tab, when it reads its list while a read of its own i
       await older.release({ status: 200, data: { data: [two[0]] } })
 
       expect(shown()).toEqual(failedOnce)
+      expect(apiErrors()).toEqual([READ])
     }
   )
 
   it.each(GIVEN_UP)(
     'says the list could not be loaded when the read that overtook the read of its opening fails, also once that one %s',
     async (_how, answered) => {
+      const apiErrors = reportApiErrors(library)
       const opening = holdNextRead(answered)
       const tab = await mountTab()
       server.on('GET', LIST, () => {
@@ -894,6 +917,7 @@ describe('the distribution tab, when it reads its list while a read of its own i
       await opening.release({ status: 200, data: { data: two } })
 
       expect(shown()).toEqual(notLoaded)
+      expect(apiErrors()).toEqual([READ])
     }
   )
 
@@ -936,6 +960,7 @@ describe('the distribution tab, when the read of its opening fails', () => {
   }
 
   it('says the list could not be loaded, not that there is nothing to show, and offers to try again', async () => {
+    const apiErrors = reportApiErrors(library)
     const tab = await opened()
 
     expect([tab.rows(), tab.spinning()]).toEqual([[], false])
@@ -944,9 +969,11 @@ describe('the distribution tab, when the read of its opening fails', () => {
     expect(tab.tryAgain()?.textContent).toContain(TRY_AGAIN)
     await vi.advanceTimersByTimeAsync(LONG)
     expect(reads()).toHaveLength(1)
+    expect(apiErrors()).toEqual([READ])
   })
 
   it('reads the list again when asked to, and shows it', async () => {
+    const apiErrors = reportApiErrors(library)
     const tab = await opened()
     listed = [distribution('dist-1', 'distributed')]
     server.on('GET', LIST, listAnswer)
@@ -957,9 +984,11 @@ describe('the distribution tab, when the read of its opening fails', () => {
     expect(reads()).toHaveLength(2)
     expect(tab.rows()).toEqual(['dist-1:distributed'])
     expect([tab.text().includes(NOT_LOADED), tab.tryAgain()]).toEqual([false, null])
+    expect(apiErrors()).toEqual([READ])
   })
 
   it('says there is nothing to show once the read it was asked for answers with an empty list', async () => {
+    const apiErrors = reportApiErrors(library)
     const tab = await opened()
     server.on('GET', LIST, listAnswer)
 
@@ -968,9 +997,11 @@ describe('the distribution tab, when the read of its opening fails', () => {
 
     expect(tab.text()).toContain(NOTHING_TO_SHOW)
     expect([tab.text().includes(NOT_LOADED), tab.tryAgain()]).toEqual([false, null])
+    expect(apiErrors()).toEqual([READ])
   })
 
   it('goes on saying so, with the error, when the read it was asked for fails too', async () => {
+    const apiErrors = reportApiErrors(library)
     const tab = await opened()
 
     tab.tryAgain()?.click()
@@ -980,6 +1011,7 @@ describe('the distribution tab, when the read of its opening fails', () => {
     expect(alerts.showErrorsDefault).toHaveBeenCalledTimes(2)
     expect(tab.text()).toContain(NOT_LOADED)
     expect(tab.tryAgain()).not.toBeNull()
+    expect(apiErrors()).toEqual([READ, READ])
   })
 
   it('says there is nothing to show, and offers nothing, for an asset whose list was read and is empty', async () => {
@@ -993,6 +1025,7 @@ describe('the distribution tab, when the read of its opening fails', () => {
 describe('the distribution tab of the next asset, when the read of its opening fails', () => {
   // The store of the list is shared: what the tab before left there is not this asset's.
   it('shows the error and nothing of the asset before', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributed')]
     const before = await mountTab()
     expect(before.rows()).toEqual(['dist-1:distributed'])
@@ -1011,6 +1044,7 @@ describe('the distribution tab of the next asset, when the read of its opening f
     expect(next.text()).toContain(NOT_LOADED)
     expect(next.text()).not.toContain(NOTHING_TO_SHOW)
     expect(next.tryAgain()).not.toBeNull()
+    expect(apiErrors()).toEqual(['/adm/v1/distribution/asset/asset-2?limit=25&offset=0'])
   })
 })
 
@@ -1031,6 +1065,7 @@ describe('the distribution tab of the same asset opened again', () => {
 
   // What the opening before read is not what the server says of the asset now: it said nothing.
   it('says the list could not be loaded and offers to try again when the read of its opening fails', async () => {
+    const apiErrors = reportApiErrors(library)
     const pinia = await openedBefore()
     server.on('GET', LIST, () => {
       throw new Error('the server is down')
@@ -1050,6 +1085,7 @@ describe('the distribution tab of the same asset opened again', () => {
 
     expect(again.rows()).toEqual(['dist-1:distributed', 'dist-2:distributed'])
     expect([again.text().includes(NOT_LOADED), again.tryAgain()]).toEqual([false, null])
+    expect(apiErrors()).toEqual([READ])
   })
 
   it('shows its loader and nothing else while the read of its opening is on its way, then what it answered', async () => {
@@ -1068,6 +1104,7 @@ describe('the distribution tab of the same asset opened again', () => {
   })
 
   it('reads nothing behind the list its opening before left, once the read of its opening failed', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributing')]
     const before = await mountTab()
     app?.unmount()
@@ -1081,6 +1118,7 @@ describe('the distribution tab of the same asset opened again', () => {
     await vi.advanceTimersByTimeAsync(LONG)
 
     expect(reads()).toHaveLength(opened)
+    expect(apiErrors()).toEqual([READ])
   })
 })
 
@@ -1311,6 +1349,7 @@ describe('the distribution tab, when the user makes it read its list', () => {
   })
 
   it('forgets the reads that failed before it', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributing')]
     const { reload } = await mountTab()
     let down = true
@@ -1328,6 +1367,7 @@ describe('the distribution tab, when the user makes it read its list', () => {
     await untilNextRead()
 
     expect(now() - reloadedAt).toBe(FIRST_STEP)
+    expect(apiErrors()).toEqual([READ])
   })
 
   it('reads nothing on its own while that read is on its way', async () => {
@@ -1433,6 +1473,7 @@ describe('the distribution tab, when the user makes it read its list', () => {
   })
 
   it('reads nothing on its own when that read fails and nothing listed is under way', async () => {
+    const apiErrors = reportApiErrors(library)
     listed = [distribution('dist-1', 'distributed')]
     const { reload } = await mountTab()
     server.on('GET', LIST, () => {
@@ -1445,5 +1486,6 @@ describe('the distribution tab, when the user makes it read its list', () => {
 
     expect(alerts.showErrorsDefault).toHaveBeenCalledTimes(1)
     expect(reads()).toHaveLength(2)
+    expect(apiErrors()).toEqual([READ])
   })
 })

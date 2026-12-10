@@ -607,7 +607,7 @@ describe('the arrow keys of the list under a queue drawn over the whole page', (
     await list.openUploadQueue()
     await list.editRow()
     await eventually(() => expect(list.alerts()).toEqual([SYSTEM_ERROR]))
-    expect([detail(), list.queue() === null]).toEqual([null, false])
+    expect([detail(), list.queue() === null, list.apiErrors()]).toEqual([null, false, ['/adm/v1/asset/' + UPLOADED]])
 
     await arrow(RIGHT)
     await arrow(LEFT)

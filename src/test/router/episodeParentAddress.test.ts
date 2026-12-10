@@ -5,6 +5,8 @@ import { createApp, defineComponent, h } from 'vue'
 import { RouterView, createMemoryHistory, createRouter, useRoute } from 'vue-router'
 import { createVuetify } from 'vuetify'
 
+import { testEnvironment } from '@/test/testEnvironment'
+
 // An episode address also names its podcast.
 // When opened under another podcast (edited or stale link), the page puts the episode's own podcast into the address.
 // This keeps the breadcrumb and the way back correct.
@@ -69,7 +71,7 @@ const open = async (path: string) => {
       },
     })
   )
-  app.use(router).use(createVuetify()).mount(document.createElement('div'))
+  app.use(router).use(createVuetify()).use(testEnvironment).mount(document.createElement('div'))
   await settle()
   return { router, app }
 }

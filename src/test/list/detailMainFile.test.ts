@@ -609,6 +609,7 @@ describe('the Info tab of a detail, once the main file of the asset is deleted i
     await eventually(() => expect(detail.ui.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([reads(), detail.slot('default').main]).toEqual([1, true])
+    expect(detail.ui.apiErrors()).toEqual(['/adm/v1/image/' + FIRST])
   })
 })
 
@@ -886,6 +887,8 @@ describe('two reads of what changed of the file of an asset, the older answered 
     await detail.openInfo()
 
     expect([detail.info(), detail.ui.alerts()]).toEqual([{ file: SECOND, route: PUBLIC }, []])
+    // Written down all the same.
+    expect(detail.ui.apiErrors()).toEqual(['/adm/v1/asset/' + ASSET])
   })
 })
 
@@ -940,5 +943,6 @@ describe('the slots of an asset, after a change of its main file with nothing ty
       false,
       null,
     ])
+    expect(detail.ui.apiErrors()).toEqual(['/adm/v1/asset/' + ASSET])
   })
 })

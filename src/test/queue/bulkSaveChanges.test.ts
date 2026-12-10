@@ -216,13 +216,14 @@ describe('the bulk save of assets picked for mass edit', () => {
       { id: 'asset-1', described: true },
     ],
   ])('sends %s again after a save that failed', async (_which, asset, change, body) => {
-    const { rows, save } = await pickedForMassEdit([asset])
+    const { rows, save, apiErrors } = await pickedForMassEdit([asset])
     change(rows[0])
     server.on('PATCH', BULK, () => {
       throw httpError(500)
     })
 
     await expect(save()).rejects.toBeDefined()
+    expect(apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
     server.on('PATCH', BULK, (request) => ({ status: 200, data: JSON.parse(request.data as string) }))
     await save()
 
@@ -281,7 +282,7 @@ describe('the bulk save of assets picked for mass edit', () => {
     })
 
     it('sends with the next save the rows of the request that failed and of those after it, not of those before', async () => {
-      const { store, save } = await pickedForMassEdit(many)
+      const { store, save, apiErrors } = await pickedForMassEdit(many)
       store.queueItemsReplaceEmptyKeywords(EDIT, ['keyword-replaced'], true)
       let requests = 0
       server.on('PATCH', BULK, (request) => {
@@ -291,6 +292,7 @@ describe('the bulk save of assets picked for mass edit', () => {
       })
 
       await expect(save()).rejects.toBeDefined()
+      expect(apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
       await save()
 
       expect(saved().map((batch) => batch.length)).toEqual([10, 10, 10, 3])

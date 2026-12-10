@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { createFakeDam } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
 
@@ -109,6 +110,7 @@ describe('a notification about a distribution', () => {
 
   it('leaves the list as it is when the finished distribution cannot be read', async () => {
     const store = await load()
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     store.setList([distribution('dist-1', 'distributing')] as never)
     server.on('GET', /^\/adm\/v1\/distribution\/dist-1$/, () => {
       throw new Error('the distribution service is down')
@@ -119,6 +121,7 @@ describe('a notification about a distribution', () => {
     await Promise.resolve()
 
     expect(store.list[0].status).toBe('distributing')
+    await vi.waitFor(() => expect(apiErrors()).toEqual(['/adm/v1/distribution/dist-1']))
   })
 
   it('changes nothing for a distribution the list does not show', async () => {

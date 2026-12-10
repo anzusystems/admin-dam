@@ -2,6 +2,8 @@ import type { AssetDetailItemDto, UploadQueueItem } from '@anzusystems/common-ad
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import {
   assetDetail,
   assetFile,
@@ -13,6 +15,7 @@ import {
   stubFileReader,
 } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
+import { takeConsole } from '@/test/takeConsole'
 
 let server: FakeDam
 const showError = vi.fn()
@@ -73,22 +76,25 @@ const waitingSlotUpload = (over: Partial<UploadQueueItem> = {}) =>
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
-  const { useDamConfigStore } = await import('@anzusystems/common-admin')
-  seedDamConfig(useDamConfigStore())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
+  const library = await import('@anzusystems/common-admin')
+  const apiErrors = reportApiErrors(library)
+  seedDamConfig(library.useDamConfigStore())
   const { useUploadQueuesStore } = await import('@/domains/coreDam/asset/store/uploadQueuesStore')
   const { useAssetDetailStore } = await import('@/domains/coreDam/asset/store/assetDetailStore')
 
-  return { store: useUploadQueuesStore(), detailStore: useAssetDetailStore() }
+  return { store: useUploadQueuesStore(), detailStore: useAssetDetailStore(), apiErrors }
 }
 
 const processingSlotUpload = async () => {
-  const { store, detailStore } = await load()
+  const { store, detailStore, apiErrors } = await load()
   const [row] = seedQueue(store, SLOTS, [waitingSlotUpload()])
   store.processUpload(SLOTS)
   await vi.advanceTimersByTimeAsync(0)
   expect([row.status, row.assetId, row.fileId]).toEqual(['processing', 'asset-1', 'file-1'])
 
-  return { store, row, detailStore }
+  return { store, row, detailStore, apiErrors }
 }
 
 const notDescribed = (mainFile: ReturnType<typeof assetFile> | null) =>
@@ -109,22 +115,24 @@ afterEach(() => {
 
 describe('a slot upload given up on as its file is no longer on the server', () => {
   it('says so in a text of its own', async () => {
-    const { row } = await processingSlotUpload()
+    const { row, apiErrors } = await processingSlotUpload()
     server.assetDeleted('asset-1')
 
     await vi.advanceTimersByTimeAsync(SEVERAL_READS)
 
-    expect([row.status, row.error.message]).toEqual(['failed', 'system.uploadErrors.fileMissing'])
+    expect([row.status, row.error.message]).toEqual(['failed', sk.system.uploadErrors.fileMissing])
+    expect(apiErrors()).toEqual(['/adm/v1/asset-slot/asset/asset-1'])
   })
 
   // The text was the unknown-error text, which the queue reports only once.
   // The next failure of that kind was not reported.
   it('leaves the next upload of the queue that fails for an unknown error to be told of', async () => {
-    const { store, row } = await processingSlotUpload()
+    const { store, row, apiErrors } = await processingSlotUpload()
     server.assetDeleted('asset-1')
     await vi.advanceTimersByTimeAsync(SEVERAL_READS)
     expect(row.status).toBe('failed')
     expect(showError).not.toHaveBeenCalled()
+    expect(apiErrors()).toEqual(['/adm/v1/asset-slot/asset/asset-1'])
     server.on('POST', /^\/adm\/v1\/image\/asset\/asset-2\/slot-name\/extra$/, () => {
       throw httpError(500)
     })
@@ -140,8 +148,8 @@ describe('a slot upload given up on as its file is no longer on the server', () 
     await vi.advanceTimersByTimeAsync(0)
 
     const next = store.getQueueItems(SLOTS)[1]
-    expect([next.status, next.error.message]).toEqual(['failed', 'system.uploadErrors.unknownError'])
-    expect(showError.mock.calls).toEqual([['system.uploadErrors.unknownError']])
+    expect([next.status, next.error.message]).toEqual(['failed', sk.system.uploadErrors.unknownError])
+    expect(showError.mock.calls).toEqual([[sk.system.uploadErrors.unknownError]])
   })
 })
 
@@ -194,7 +202,7 @@ describe('a slot upload ended by the list of the slots of its asset', () => {
 
     await vi.advanceTimersByTimeAsync(SEVERAL_READS)
 
-    expect([row.status, row.error.message]).toEqual(['failed', 'system.uploadErrors.fileMissing'])
+    expect([row.status, row.error.message]).toEqual(['failed', sk.system.uploadErrors.fileMissing])
     expect(pageTold).not.toHaveBeenCalled()
   })
 })
@@ -246,9 +254,11 @@ describe('the queues emptied by their reset', () => {
    */
   it('forget which mass-edit row its batch left without metadata', async () => {
     const { store } = await load()
+    const down = httpError(500)
     server.on('GET', /^\/adm\/v1\/asset\/ext-system\/1\/ids\/.+$/, () => {
-      throw httpError(500)
+      throw down
     })
+    const errors = takeConsole('error')
     await store.addByAssets(EDIT, [
       {
         id: 'asset-1',
@@ -260,7 +270,8 @@ describe('the queues emptied by their reset', () => {
     ] as never)
     await vi.advanceTimersByTimeAsync(0)
     const [left] = store.getQueueItems(EDIT)
-    expect([left.status, left.error.message]).toEqual(['failed', 'system.uploadErrors.metadataUnavailable'])
+    expect([left.status, left.error.message]).toEqual(['failed', sk.system.uploadErrors.metadataUnavailable])
+    expect(errors()).toEqual([['uploadQueue: additional metadata could not be loaded', down]])
 
     store.reset()
     const [row] = seedQueue(store, EDIT, [

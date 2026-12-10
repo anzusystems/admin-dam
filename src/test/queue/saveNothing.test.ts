@@ -6,6 +6,8 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 
+import { testEnvironment } from '@/test/testEnvironment'
+
 const queue = vi.hoisted(() => ({ items: [] as unknown[] }))
 
 vi.mock('@/domains/coreDam/asset/store/uploadQueuesStore', () => ({
@@ -69,6 +71,7 @@ const saveButtons = async (overlay: Component, items: unknown[]) => {
   app.use(createVuetify({ components, aliases: { ABtnPrimary: components.VBtn } }))
   app.use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false }))
   app.component('Acl', (_props, { slots }) => slots.default?.())
+  app.use(testEnvironment)
   app.mount(root)
   await nextTick()
   await nextTick()

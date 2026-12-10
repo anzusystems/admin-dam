@@ -282,6 +282,7 @@ describe('the Slots tab of the asset the detail went on to', () => {
     await eventually(() => expect(spins()).toBe(false))
 
     expect([slotsShown(), menus(), ui.alerts()]).toEqual([NONE_READ, 0, [SYSTEM_ERROR]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/asset-slot/asset/asset-2?limit=25&offset=0'])
   })
 })
 
@@ -307,6 +308,7 @@ describe('the select of a slot of the asset the detail went on to', () => {
       select().querySelector('.v-select__selection')?.textContent?.trim() ?? '',
       server.sent('GET', /^\/adm\/v1\/video\/a-/).length - filesReadBefore,
     ]).toEqual([true, '', 0])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/asset-slot/asset/asset-2?limit=25&offset=0'])
   })
 })
 
@@ -336,6 +338,7 @@ describe('the Slots tab of an asset the detail came back to while a change of it
     await eventually(() => expect(spins()).toBe(false))
 
     expect([slotsShown(), menus(), ui.alerts()]).toEqual([NONE_READ, 0, [SYSTEM_ERROR]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/asset-slot/asset/asset-1?limit=25&offset=0'])
   })
 })
 
@@ -368,6 +371,7 @@ describe('the Slots tab of an asset whose slots were read before those of anothe
     await eventually(() => expect(spins()).toBe(false))
 
     expect([slotsShown(), menus()]).toEqual([NONE_READ, 0])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/asset-slot/asset/asset-2?limit=25&offset=0'])
   })
 })
 

@@ -352,5 +352,6 @@ describe('"Delete" of the detail', () => {
     await eventually(() => expect(list.alerts()).toHaveLength(1))
 
     expect(shows(detail()!)).toEqual(OFFERS_BOTH)
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/' + ASSETS[0]])
   })
 })

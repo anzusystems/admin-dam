@@ -297,13 +297,14 @@ describe('the bulk save of a mass edit, after another editor deleted the asset',
 
   it('finds it deleted by a read after the server failed the save (core-dam answers 500 for it today)', async () => {
     onServer('asset-1', { title: 'first' })
-    const { row, rows, pressSave, alerts } = await massEditOverlay(['asset-1'])
+    const { row, rows, pressSave, alerts, apiErrors } = await massEditOverlay(['asset-1'])
     deletedElsewhere('asset-1')
 
     row().keywords = ['keyword-typed']
     await pressSave()
 
     expect([saved().length, rows(), alerts()]).toEqual([1, [], [ROW_DELETED]])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   it('takes the one the server names by its id as deleted, without reading', async () => {
@@ -325,7 +326,7 @@ describe('the bulk save of a mass edit, after another editor deleted the asset',
 
   it('keeps the server error of an asset that exists', async () => {
     onServer('asset-1', { title: 'first' })
-    const { row, rows, rejection, library } = await pickedForMassEdit(['asset-1'])
+    const { row, rows, rejection, library, apiErrors } = await pickedForMassEdit(['asset-1'])
     server.on('PATCH', BULK, () => {
       throw httpError(500)
     })
@@ -334,6 +335,7 @@ describe('the bulk save of a mass edit, after another editor deleted the asset',
 
     expect(library.isAnzuApiAxiosError(await rejection())).toBe(true)
     expect(rows()).toHaveLength(1)
+    expect(apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 })
 
@@ -403,6 +405,7 @@ describe('the panel of the list, after another editor deleted its asset', () => 
     await panel.save()
 
     expect([saved().length, panel.alerts(), panel.saveButton().disabled]).toEqual([1, [DELETED], true])
+    expect(panel.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   it('takes a 404 of the save as deleted once a read finds it gone', async () => {
@@ -417,6 +420,7 @@ describe('the panel of the list, after another editor deleted its asset', () => 
     await panel.save()
 
     expect([panel.alerts(), panel.saveButton().disabled]).toEqual([[DELETED], true])
+    expect(panel.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   /*
@@ -442,5 +446,6 @@ describe('the panel of the list, after another editor deleted its asset', () => 
       false,
     ])
     expect(assetDeletedHere('asset-1')).toBe(false)
+    expect(panel.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 })

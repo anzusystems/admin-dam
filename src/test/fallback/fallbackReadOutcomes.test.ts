@@ -2,6 +2,7 @@ import type { DamAssetTypeType, UploadQueueItem } from '@anzusystems/common-admi
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
 import {
   assetDetail,
   assetFile,
@@ -12,6 +13,7 @@ import {
   stubFileReader,
 } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
+import { takeConsole } from '@/test/takeConsole'
 
 let server: FakeDam
 
@@ -41,6 +43,8 @@ const A_LONG_TIME = 30 * 60_000
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
   const { envConfig } = await import('@/shared/EnvConfigService')
   envConfig.uploadStatusFallback = true
   const { useDamConfigStore } = await import('@anzusystems/common-admin')
@@ -162,11 +166,17 @@ describe('a read that finds the file a duplicate', () => {
     server.fileBy('image', 'file-origin', () => {
       throw new Error('the origin file is gone')
     })
+    const errors = takeConsole('error')
 
     await vi.advanceTimersByTimeAsync(ONE_READ)
 
     expect([row.status, row.isDuplicate, row.canEditMetadata]).toEqual(['uploaded', true, false])
     expect([row.fileId, row.duplicateAssetId]).toEqual(['file-1', null])
+    // The library writes the failed request down, and the store what it could not read.
+    expect(errors()).toEqual([
+      ['Api error: /adm/v1/image/file-origin', expect.any(Error)],
+      ['uploadQueue: the duplicated file could not be read', expect.any(Error)],
+    ])
   })
 })
 
@@ -212,7 +222,7 @@ describe('a read that finds the file not finished yet', () => {
     expect(server.assetReads('asset-1')).toBeGreaterThan(1)
     expect(row.status).toBe('processing')
     expect(row.error.hasError).toBe(true)
-    expect(row.error.message).toBe('system.uploadErrors.processingTooLong')
+    expect(row.error.message).toBe(sk.system.uploadErrors.processingTooLong)
     expect([store.getQueueProcessedCount(QUEUE), store.getQueueTotalCount(QUEUE)]).toEqual([0, 1])
   })
 })

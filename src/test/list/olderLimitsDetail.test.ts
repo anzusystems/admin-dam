@@ -345,6 +345,7 @@ describe('"Save" of the detail', () => {
       TYPED,
       true,
     ])
+    expect(detail.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 })
 
@@ -610,6 +611,7 @@ describe('a read of the asset of the detail answered while its own delete is on 
     await settled()
 
     expect(detail.alerts()).toContain(DELETED_MEANWHILE)
+    expect(detail.apiErrors()).toEqual(['/adm/v1/asset/' + ASSET])
   })
 
   it('says nothing of a delete meanwhile once the page was left before that delete failed', async () => {
@@ -635,6 +637,7 @@ describe('a read of the asset of the detail answered while its own delete is on 
     await vi.advanceTimersByTimeAsync(2_000)
 
     expect([detail.alerts().length, detail.alerts().includes(DELETED_MEANWHILE)]).toEqual([1, false])
+    expect(detail.apiErrors()).toEqual(['/adm/v1/asset/' + ASSET])
   })
 })
 

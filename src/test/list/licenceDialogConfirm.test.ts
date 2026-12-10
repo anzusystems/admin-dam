@@ -1,5 +1,6 @@
 import type { UploadQueueItemStatusType } from '@anzusystems/common-admin'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { RouterView } from 'vue-router'
 
 import { createFakeDam, httpError, queueRow } from '@/test/support/fakeDam'
 import type { FakeDam, FakeDamAnswer } from '@/test/support/fakeDam'
@@ -62,10 +63,12 @@ const withTheOtherLicencePicked = async ({
     ],
     listViews: [{ id: 5, name: 'View', extSystem: 1, uploadLicence: null }],
   } as never)
-  ui.router.addRoute({ path: '/assets', name: '/(coreDam)/assets', component: { render: () => null } })
-  const listViewSwitch = await ui.mount(
-    () => import('@/domains/coreDam/asset/components/toolbar/AssetToolbarListViewSwitch.vue')
-  )
+  const { default: ListViewSwitch } =
+    await import('@/domains/coreDam/asset/components/toolbar/AssetToolbarListViewSwitch.vue')
+  // On the list page, as the switch is: it keeps the page from being left while its change is on its way.
+  ui.router.addRoute({ path: '/assets', name: '/(coreDam)/assets', component: ListViewSwitch })
+  await ui.router.push('/assets')
+  const listViewSwitch = await ui.mount(async () => ({ default: RouterView }))
   Array.from(listViewSwitch.querySelectorAll<HTMLButtonElement>('.v-btn'))
     .find((button) => button.querySelector('.mdi-chevron-down'))!
     .click()
@@ -185,6 +188,7 @@ describe('the dialog that changes the licence', () => {
 
     await eventually(() => expect(assign).toHaveBeenCalledTimes(1))
     expect(sent()).toBe(2)
+    expect(dialog.apiErrors()).toEqual(['/adm/users/current'])
   })
 
   /*
@@ -210,6 +214,7 @@ describe('the dialog that changes the licence', () => {
     expect([dialog.cancel.disabled, assign.mock.calls.length]).toEqual([false, 0])
     dialog.cross.click()
     await eventually(() => expect(dialog.isOpen()).toBe(false))
+    expect(dialog.apiErrors()).toEqual(['/adm/users/current'])
   })
 
   /*
@@ -264,6 +269,7 @@ describe('the question to finish all work first, asked while a queue holds rows'
     expect([cancel.disabled, assign.mock.calls.length]).toEqual([false, 0])
     cross.click()
     await eventually(() => expect(isOpen()).toBe(false))
+    expect(dialog.apiErrors()).toEqual(['/adm/users/current'])
   })
 
   it('keeps the change on its way when another view is picked meanwhile', async () => {
@@ -311,6 +317,7 @@ describe('the question to finish all work first, asked while a queue holds rows'
       selectedLicence: 2,
       selectedListView: null,
     })
+    expect(dialog.apiErrors()).toEqual(['/adm/users/current'])
   })
 
   it('is closed once the change went through, while the page goes', async () => {

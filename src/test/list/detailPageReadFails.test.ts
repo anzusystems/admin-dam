@@ -121,7 +121,8 @@ const openPage = async (name: string, path: string, load: () => Promise<{ defaul
 
 type Page = () => ReturnType<typeof openPage>
 
-const pages: Array<[string, Page]> = [
+// The last column is where the page reads its asset when it opens.
+const pages: Array<[string, Page, string]> = [
   [
     'the page of an asset',
     () =>
@@ -131,6 +132,7 @@ const pages: Array<[string, Page]> = [
         () => import('@/domains/coreDam/asset/components/detail/AssetDetailView.vue'),
         '/assets/' + ASSET
       ),
+    '/adm/v1/asset/' + ASSET,
   ],
   [
     'the page of the asset of a file',
@@ -141,6 +143,7 @@ const pages: Array<[string, Page]> = [
         () => import('@/domains/coreDam/asset/components/detail/AssetFileDetailView.vue'),
         '/assets/file/' + FILE
       ),
+    '/adm/v1/asset/asset-file/' + FILE,
   ],
 ]
 
@@ -187,6 +190,7 @@ describe('a page of a detail, when the read of the asset that follows a change o
     await eventually(() => expect(page.ui.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([page.drawn(), reads(), server.sent('PATCH', MAKE_PRIVATE).length]).toEqual([NOTHING, 2, 1])
+    expect(page.ui.apiErrors()).toEqual(['/adm/v1/asset/' + ASSET])
   })
 
   it.each(pages)('keeps the form on %s with what was typed into it, and says so once', async (_where, open) => {
@@ -200,15 +204,17 @@ describe('a page of a detail, when the read of the asset that follows a change o
 
     expect([page.title() === typedInto, typedInto.isConnected, typedInto.value]).toEqual([true, true, TYPED])
     expect([page.drawn(), reads()]).toEqual([{ name: 'The asset', route: PUBLIC, save: 1 }, 2])
+    expect(page.ui.apiErrors()).toEqual(['/adm/v1/asset/' + ASSET])
   })
 })
 
 describe('a page of a detail, when the read of the asset it opens with fails', () => {
-  it.each(pages)('draws no asset on %s, and says so once', async (_where, open) => {
+  it.each(pages)('draws no asset on %s, and says so once', async (_where, open, read) => {
     failReads()
     const page = await open()
     await eventually(() => expect(page.ui.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([page.drawn(), reads()]).toEqual([NOTHING, 1])
+    expect(page.ui.apiErrors()).toEqual([read])
   })
 })

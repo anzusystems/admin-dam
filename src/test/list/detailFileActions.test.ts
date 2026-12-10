@@ -372,6 +372,7 @@ describe('a change of a slot of an asset, from the Slots tab of its detail', () 
 
     expect(server.sent(change.method, change.pattern).map((request) => request.url)).toEqual([change.url])
     expect([ui.alerts(), slotsShown(), server.slotReads(AUDIO) - slotsRead]).toEqual([[SYSTEM_ERROR], BEFORE, 1])
+    expect(ui.apiErrors()).toEqual([change.url])
   })
 
   /*
@@ -403,6 +404,7 @@ describe('a change of a slot of an asset, from the Slots tab of its detail', () 
     await settled()
 
     expect([ui.alerts(), slotsShown()]).toEqual([[SYSTEM_ERROR], BEFORE])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/audio/file-b/asset/asset-2/main'])
   })
 
   /*
@@ -411,25 +413,35 @@ describe('a change of a slot of an asset, from the Slots tab of its detail', () 
    * A refusal comes as a 422 with its own body, which is shown.
    * Here the operation is one the application has no words for.
    */
-  it.each<[string, () => unknown, string]>([
-    ['the server did not answer at all', () => new AxiosError('Network Error', 'ERR_NETWORK'), SYSTEM_ERROR],
+  it.each<[string, () => unknown, string, string[]]>([
+    [
+      'the server did not answer at all',
+      () => new AxiosError('Network Error', 'ERR_NETWORK'),
+      SYSTEM_ERROR,
+      ['/adm/v1/audio/file-b/asset/asset-2/main'],
+    ],
     [
       'the server refused the operation with a 422',
       () => forbiddenOperationError('asset_file_not_processed'),
       'An unknown error occurred. Contact the administrator if necessary.',
+      [],
     ],
-  ])('says once that a change did not go through when %s, and reads the slots again', async (_how, failure, said) => {
-    server.on('PATCH', MAIN, () => {
-      throw failure()
-    })
-    const ui = await openSlots()
-    const slotsRead = server.slotReads(AUDIO)
+  ])(
+    'says once that a change did not go through when %s, and reads the slots again',
+    async (_how, failure, said, reported) => {
+      server.on('PATCH', MAIN, () => {
+        throw failure()
+      })
+      const ui = await openSlots()
+      const slotsRead = server.slotReads(AUDIO)
 
-    ;(await slotMenuItem('free', 'Make main file')).click()
-    await settled()
+      ;(await slotMenuItem('free', 'Make main file')).click()
+      await settled()
 
-    expect([ui.alerts(), slotsShown(), server.slotReads(AUDIO) - slotsRead]).toEqual([[said], BEFORE, 1])
-  })
+      expect([ui.alerts(), slotsShown(), server.slotReads(AUDIO) - slotsRead]).toEqual([[said], BEFORE, 1])
+      expect(ui.apiErrors()).toEqual(reported)
+    }
+  )
 
   /*
    * The file of an image is deleted by a library request whose errors the alerts know.
@@ -502,6 +514,7 @@ describe('a file downloaded from the detail of its asset', () => {
       false,
       [SIGNED],
     ])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/audio/file-b/download-link'])
   })
 
   /*
@@ -537,6 +550,7 @@ describe('a file downloaded from the detail of its asset', () => {
     detail()!.querySelector<HTMLButtonElement>('[data-cy="button-download"]')!.click()
     await eventually(() => expect(shows()).toEqual({ waiting: false, link: SIGNED }))
     expect(ui.alerts()).toEqual([SYSTEM_ERROR])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/audio/file-a/download-link'])
   })
 })
 
@@ -564,6 +578,7 @@ describe('an image turned, from the Focus tab of its detail', () => {
     await settled()
 
     expect([ui.alerts(), turn() === null]).toEqual([[SYSTEM_ERROR, UPDATED], false])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/file-3/rotate/90'])
   })
 })
 
@@ -630,6 +645,7 @@ describe('the preview image of a video, from the Image preview tab of its detail
       { id: 'file-1', imagePreview: null },
     ])
     await eventually(() => expect([card(), pictureOfSaved()]).toEqual([{ image: true, asked: 1 }, true]))
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/file-1'])
   })
 
   /* Same for an image picked for a file that had none: the card shows an image only while it holds one. */
@@ -652,6 +668,7 @@ describe('the preview image of a video, from the Image preview tab of its detail
     await eventually(() => expect(ui.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([card().image, pictureOfPicked()]).toEqual([false, false])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/file-1'])
   })
 
   it('keeps the card as it was changed once the save went through, and says nothing of an error', async () => {
@@ -680,6 +697,7 @@ describe('the preview image of a video, from the Image preview tab of its detail
     await eventually(() => expect(ui.alerts()).toContain(SYSTEM_ERROR))
 
     expect([saved(), card(), pictureOfPicked()]).toEqual([[null, PICKED], { image: false, asked: 1 }, false])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/file-1'])
   })
 
   /*
@@ -719,5 +737,6 @@ describe('the preview image of a video, from the Image preview tab of its detail
     await eventually(() => expect(ui.alerts()).toContain(UPDATED))
 
     expect([card().image, pictureOfPicked(), preview]).toEqual([true, true, PICKED])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/file-1'])
   })
 })

@@ -186,6 +186,8 @@ beforeEach(() => {
   server.on('GET', /^\/adm\/v1\/ext-system\/1$/, () => ({ status: 200, data: { id: 1, name: 'Ext system' } }))
   server.on('GET', /^\/adm\/v1\/distribution\/asset(-file)?\/[^/]+$/, empty)
   server.on('GET', /^\/adm\/v1\/(keyword|author)\/ext-system\/1\/search$/, empty)
+  // The user field of the filter looks its users up anew when the filter is reset.
+  server.on('GET', /^\/adm\/v1\/user$/, empty)
   // The window is one for the whole file, and so is its address.
   window.history.replaceState(null, '', LIST)
 })
@@ -386,6 +388,7 @@ describe('the asset of the active tile that a list came without', () => {
     await list.readAnew(['asset-1', 'asset-2', 'asset-3'])
 
     expect([list.active(), list.panel().textContent]).toEqual([[false, false, false], NO_ASSET])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-9'])
   })
 
   it('is forgotten for a further page as well, once the panel holds another asset', async () => {

@@ -410,6 +410,7 @@ describe('a form typed into while the server says the main file is processed', (
         TYPED,
         true,
       ])
+      expect(form.ui.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
     }
   )
 })

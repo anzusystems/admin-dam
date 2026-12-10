@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
 import { forbiddenOperationError, httpError, validationError } from '@/test/support/fakeDam'
 
 /*
  * The text a failed upload leaves on its row and shows in its alert.
- * No catalogue is loaded here, so a text is its lookup key. The one forbidden operation case below has its own text.
+ * The one forbidden operation case below has its own text.
  */
 
 vi.mock('@/shared/apiClients/damClient', () => ({ damClient: vi.fn() }))
@@ -12,6 +13,8 @@ vi.mock('@/shared/apiClients/damClient', () => ({ damClient: vi.fn() }))
 const load = async () => {
   vi.resetModules()
   const { i18n } = await import('@/plugins/i18n')
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  i18n.global.setLocaleMessage('sk', sk)
   i18n.global.mergeLocaleMessage('sk', {
     error: { apiForbiddenOperation: { licence_manual_upload_disabled: 'This licence takes no manual uploads.' } },
   } as never)
@@ -31,13 +34,16 @@ describe('the message of a failed upload', () => {
   it('is a general text for a refused operation that has none', async () => {
     const message = await load()
 
-    expect(message(forbiddenOperationError('something_new'))).toBe('error.apiForbiddenOperation.noTranslation')
+    // The library's text.
+    expect(message(forbiddenOperationError('something_new'))).toBe(
+      'Nastala neznáma chyba. V prípade potreby kontaktujte administrátora.'
+    )
   })
 
   it('names each field the server found wrong, one to a line', async () => {
     const message = await load()
 
-    expect(message(validationError({ size: ['error_field_invalid'] }))).toBe('system.uploadErrors.size')
+    expect(message(validationError({ size: ['error_field_invalid'] }))).toBe(sk.system.uploadErrors.size)
     expect(
       message(
         validationError({
@@ -49,11 +55,11 @@ describe('the message of a failed upload', () => {
       )
     ).toBe(
       [
-        'system.uploadErrors.size',
-        'system.uploadErrors.offset',
-        'system.uploadErrors.mimeType',
+        sk.system.uploadErrors.size,
+        sk.system.uploadErrors.offset,
+        sk.system.uploadErrors.mimeType,
         // A field the upload has no text for is named as the server names it, with what was wrong.
-        'system.uploadErrors.systemError: checksum - error_field_empty,error_field_invalid',
+        sk.system.uploadErrors.systemError + ': checksum - error_field_empty,error_field_invalid',
       ].join('\n')
     )
   })
@@ -61,7 +67,7 @@ describe('the message of a failed upload', () => {
   it('is the unknown-error text for a validation answer that names no field', async () => {
     const message = await load()
 
-    expect(message(validationError({}))).toBe('system.uploadErrors.unknownError')
+    expect(message(validationError({}))).toBe(sk.system.uploadErrors.unknownError)
   })
 
   it.each([
@@ -73,6 +79,6 @@ describe('the message of a failed upload', () => {
   ])('is the unknown-error text for anything else: %s', async (_name, error) => {
     const message = await load()
 
-    expect(message(error)).toBe('system.uploadErrors.unknownError')
+    expect(message(error)).toBe(sk.system.uploadErrors.unknownError)
   })
 })

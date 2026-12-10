@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from 'vue'
 
+import sk from '@/locales/sk'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { createFakeDam, httpError, queueRow, seedDamConfig, seedQueue, stubFileReader } from '@/test/support/fakeDam'
 import type { FakeDam } from '@/test/support/fakeDam'
 
@@ -68,6 +70,8 @@ const start = async (notifications = false) => {
   const { AnzuSystemsCommonAdmin, useDamConfigStore } = await import('@anzusystems/common-admin')
   seedDamConfig(useDamConfigStore())
   const { AVAILABLE_LANGUAGES, DEFAULT_LANGUAGE, i18n } = await import('@/plugins/i18n')
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  i18n.global.setLocaleMessage('sk', sk)
   const { damClient } = await import('@/shared/apiClients/damClient')
   createApp({ setup: () => () => null }).use(AnzuSystemsCommonAdmin, {
     i18n,
@@ -133,6 +137,7 @@ afterEach(() => {
 describe('an uploaded row without its form, whose asset is gone', () => {
   it('fails after three reads that miss its asset, and says the asset no longer exists', async () => {
     const store = await start(true)
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     sockets[0].opens()
     const [row] = await sent(store, GLOBAL, [waitingUpload()])
     server.assetDeleted('asset-1')
@@ -145,8 +150,11 @@ describe('an uploaded row without its form, whose asset is gone', () => {
     expect([row.status, row.error.hasError, row.error.message]).toEqual([
       'failed',
       true,
-      'common.damImage.queueItem.assetGone',
+      // The library's text.
+      'Asset už neexistuje.',
     ])
+    // The first of the reads that fail in a row.
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 

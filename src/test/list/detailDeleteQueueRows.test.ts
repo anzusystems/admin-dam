@@ -1,5 +1,6 @@
 import type { UploadQueueItem } from '@anzusystems/common-admin'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp } from 'vue'
 import { RouterView } from 'vue-router'
 
 import { assetDetail, assetFile, createFakeDam, httpError, queueRow, stubFileReader } from '@/test/support/fakeDam'
@@ -274,6 +275,7 @@ describe('a delete in the detail over the list', () => {
     await list.showQueue()
 
     expect([list.queued(), rows().length, buttonsNamed(rows()[0], DELETE)[0].disabled]).toEqual([['asset-2'], 1, false])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 
   it('leaves the row of another asset in the queue', async () => {
@@ -448,7 +450,10 @@ describe('picking an asset being deleted for the mass edit', () => {
     })
     const list = await openList([])
     const { useAssetListActions } = await import('@/domains/coreDam/asset/components/list/composables/assetListActions')
-    const nextPage = useAssetListActions().fetchNextPage()
+    // In an app with the page's router, as the list's own actions.
+    const nextPage = createApp({})
+      .use(list.router)
+      .runWithContext(() => useAssetListActions().fetchNextPage())
     await eventually(() => expect(searches).toBe(2))
     await list.openDetail(1)
     await list.pressDelete()
@@ -504,13 +509,13 @@ describe('a bulk save on its way', () => {
 
       return new Promise<FakeDamAnswer>((resolve) => (letGo = () => resolve({ status: 200 })))
     })
-    await start()
+    const ui = await start()
     const { bulkUpdateAssetsMetadata } = await import('@/domains/coreDam/asset/api/assetApi')
     const { deleteAssetOnce } = await import('@/domains/coreDam/asset/composables/assetDeleteOnce')
     const saving = bulkUpdateAssetsMetadata(picked(count))
     await eventually(() => expect(batches()).toHaveLength(1))
 
-    return { saving, deleteAssetOnce, letGo: () => letGo() }
+    return { saving, deleteAssetOnce, letGo: () => letGo(), apiErrors: ui.apiErrors }
   }
 
   it('leaves out of the batches still to come an asset deleted meanwhile, and sends one whose delete failed', async () => {
@@ -528,6 +533,7 @@ describe('a bulk save on its way', () => {
 
     expect(batches().map((batch) => batch.length)).toEqual([10, 1])
     expect(batches()[1]).toEqual(['asset-11'])
+    expect(save.apiErrors()).toEqual(['/adm/v1/asset/asset-11'])
   })
 
   it('sends no batch that is left with nothing', async () => {

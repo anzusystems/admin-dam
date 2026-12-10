@@ -6,6 +6,7 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { createFakeDam } from '@/test/support/fakeDam'
 import type { FakeDam, FakeDamAnswer } from '@/test/support/fakeDam'
 
@@ -307,6 +308,7 @@ describe('the YouTube dialog waiting for the user to sign in', () => {
     server.on('GET', AUTHORIZED, () => {
       throw new Error('the server is down')
     })
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
 
     await comesBackToTheWindow()
 
@@ -314,6 +316,8 @@ describe('the YouTube dialog waiting for the user to sign in', () => {
     expect(dialog.status()).toBe('waiting_for_login')
     expect(dialog.loginLink()).toBe(LOGIN_LINK)
     expect(alerts.showErrorsDefault).not.toHaveBeenCalled()
+    // Written down all the same.
+    expect(apiErrors()).toEqual(['/adm/v1/distribution/youtube_main/authorized'])
 
     signedIn = true
     server.on('GET', AUTHORIZED, authorizedAnswer)
@@ -507,10 +511,12 @@ describe('the YouTube dialog closed while the check of its opening is on its way
     server.on('GET', AUTHORIZED, () => {
       throw new Error('the server is down')
     })
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
 
     const dialog = await mountDialog()
 
     expect(dialog.status()).toBe('idle')
     expect(hookErrors).toHaveBeenCalledTimes(1)
+    expect(apiErrors()).toEqual(['/adm/v1/distribution/youtube_main/authorized'])
   })
 })

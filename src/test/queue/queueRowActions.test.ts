@@ -162,7 +162,7 @@ describe('the refresh button of a row', () => {
   })
 
   it('tells the user when the state of the row could not be read', async () => {
-    const { press, alerts, rows } = await mountQueue([queueRow({ status: 'uploaded', error: warned() })])
+    const { press, alerts, rows, apiErrors } = await mountQueue([queueRow({ status: 'uploaded', error: warned() })])
     server.assetBy('asset-1', () => {
       throw httpError(503)
     })
@@ -171,6 +171,7 @@ describe('the refresh button of a row', () => {
     await eventually(() => expect(alerts()).toEqual(["The item's state could not be loaded. Try again."]))
 
     expect([rows[0].status, rows[0].canEditMetadata]).toEqual(['uploaded', false])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 
@@ -278,13 +279,14 @@ describe('the delete button of a row', () => {
     server.on('DELETE', /^\/adm\/v1\/asset\/([^/]+)$/, () => {
       throw httpError(500)
     })
-    const { press, held, alerts } = await mountQueue([editable({ displayTitle: 'photo.jpg' })])
+    const { press, held, alerts, apiErrors } = await mountQueue([editable({ displayTitle: 'photo.jpg' })])
 
     await press(0, DELETE)
     dialogButton(DELETE)?.click()
     await eventually(() => expect(alerts()).toEqual(['System error, try again later or contact administrator']))
 
     expect(held()).toEqual(['photo.jpg'])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 
   // The row of a duplicate stays the row of the asset its own upload made. The original is only linked.
@@ -341,7 +343,7 @@ describe('the edit button of a row', () => {
   })
 
   it('closes the detail again and shows the error when the asset cannot be read', async () => {
-    const { press, alerts } = await mountQueue([editable()])
+    const { press, alerts, apiErrors } = await mountQueue([editable()])
     const { detail, assetList } = await stores()
     server.assetBy('asset-1', () => {
       throw httpError(500)
@@ -353,6 +355,7 @@ describe('the edit button of a row', () => {
     expect([detail.loader, detail.view, detail.asset]).toEqual([false, 'list', null])
     expect(assetList.keyboardNavigation).toBe(true)
     await eventually(() => expect(alerts()).toEqual(['System error, try again later or contact administrator']))
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 
