@@ -1,6 +1,7 @@
 import {
   AuthUnavailableError,
   DamAssetType,
+  isAnzuApiCancelledError,
   isAnzuApiTimeoutError,
   isDefined,
   isInCauseChain,
@@ -89,6 +90,10 @@ export async function createAppInitialize(to: RouteLocationNormalized): Promise<
    * Use this attempt's result, not the ref: a failed read keeps the previous user.
    * A bailed-out start-up reruns on the next navigation.
    */
+  // The browser stopped the request on reload: the page is going away, a redirect would race it.
+  if (userLoad.status === 'rejected' && isInCauseChain(userLoad.reason, isAnzuApiCancelledError)) {
+    return false
+  }
   if (userLoad.status === 'rejected' && isOutage(userLoad.reason)) {
     return ERROR_PATH
   }
