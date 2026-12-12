@@ -1,7 +1,15 @@
-import { AnzuApiAxiosError, AnzuApiTimeoutError, AnzuFatalError, AuthUnavailableError } from '@anzusystems/common-admin'
-import { AxiosError } from 'axios'
+import {
+  AnzuApiAxiosError,
+  AnzuApiCancelledError,
+  AnzuApiTimeoutError,
+  AnzuFatalError,
+  AuthUnavailableError,
+} from '@anzusystems/common-admin'
+import { AxiosError, CanceledError } from 'axios'
 import type { AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { takeConsole } from '@/test/takeConsole'
 
 // What the installed one answers: the user on success, `undefined` on any failure - and a failure leaves whoever was
 // there before in the store.
@@ -91,8 +99,10 @@ describe('a private configuration that will not load', () => {
   it('still calls an outage an outage', async () => {
     const { createAppInitialize } = await load()
     loadDamPrvConfig.mockRejectedValue(CONFIG_REJECTION)
+    const errors = takeConsole('error')
 
     expect(await createAppInitialize(route())).toBe('/error')
+    expect(errors()).toEqual([['appInitialize: private configuration failed to load', CONFIG_REJECTION]])
   })
 })
 
@@ -150,6 +160,20 @@ describe('a user read that fails because nothing answers', () => {
     fetchCurrentUser.mockRejectedValue(responseError(status))
 
     expect(await createAppInitialize(route())).toBe('/login')
+  })
+})
+
+// #88055 B-8: Firefox stops the start-up requests of a page that is reloaded or left, and common-admin 2.4.1 maps
+// that to AnzuApiCancelledError. The page is going away: a redirect to the sign-in would race the reload.
+describe('a user read the browser stopped', () => {
+  it.each([
+    ['the request', new AnzuApiCancelledError(new AxiosError('Request aborted', AxiosError.ECONNABORTED))],
+    ['the token refresh the request waited on', new AnzuApiCancelledError(new CanceledError())],
+  ])('leaves the navigation alone when the browser stopped %s', async (_label, failure) => {
+    const { createAppInitialize } = await load()
+    fetchCurrentUser.mockRejectedValue(failure)
+
+    expect(await createAppInitialize(route())).toBe(false)
   })
 })
 

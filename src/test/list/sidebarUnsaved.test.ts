@@ -292,6 +292,7 @@ describe('metadata typed into the panel beside the list and not saved, while no 
     await list.pick(2)
 
     expect([list.questions().length, list.active(), reads()]).toEqual([1, [false, true, false], [0, 1, 0]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   // After "Leave anyway" the panel is behind its loader.

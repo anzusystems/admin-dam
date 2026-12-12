@@ -158,6 +158,7 @@ describe('the dialog that stops a waiting distribution', () => {
     expect([ui.shown(), buttonsNamed(ui.tab, STOP_DISTRIBUTION).length]).toEqual([['remote-dist-2'], 0])
     expect([ui.says(LOAD_FAILED), ui.tryAgain(), server.sent('GET', LIST).length]).toEqual([false, null, 2])
     expect(dialogButton(CONFIRM)).toBeNull()
+    expect(ui.apiErrors()).toEqual(['/adm/v1/distribution/asset/asset-1?limit=25&offset=0'])
   })
 
   it('leaves the tab saying its list could not be loaded when it was the last one and the read after fails', async () => {
@@ -183,6 +184,7 @@ describe('the dialog that stops a waiting distribution', () => {
 
     await eventually(() => expect(ui.says(NOTHING_TO_SHOW)).toBe(true))
     expect([ui.says(LOAD_FAILED), ui.tryAgain(), server.sent('GET', LIST).length]).toEqual([false, null, 3])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/distribution/asset/asset-1?limit=25&offset=0'])
   })
 
   /*
@@ -267,6 +269,7 @@ describe('the dialog that stops a waiting distribution', () => {
     const confirm = dialogButton(CONFIRM)
     expect([confirm === null, confirm?.classList.contains('v-btn--loading')]).toEqual([false, false])
     expect([ui.shown(), server.sent('GET', LIST).length]).toEqual([['remote-dist-1', 'remote-dist-2'], 1])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/custom-distribution/dist-1'])
   })
 })
 
@@ -384,6 +387,7 @@ describe('the dialog of the advanced settings that edits the record of a distrib
 
     await eventually(() => expect(dialogButton(CONFIRM)).toBeNull())
     expect([saved().length, server.sent('GET', LIST).length]).toEqual([1, 1])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/distribution'])
   })
 
   it('can be confirmed again after a save the server refused: the button no longer spins', async () => {
@@ -405,5 +409,6 @@ describe('the dialog of the advanced settings that edits the record of a distrib
 
     await eventually(() => expect(ui.alerts()).toContain(UPDATED))
     expect([saved().length, dialogButton(CONFIRM)]).toEqual([2, null])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/distribution'])
   })
 })

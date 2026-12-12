@@ -2,6 +2,9 @@ import { UploadQueueItemStatus } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import sk from '@/locales/sk'
+import { takeConsole } from '@/test/takeConsole'
+
 const fetchAssetListByIds = vi.fn(async (): Promise<unknown[]> => [])
 
 vi.mock('@/domains/coreDam/asset/api/assetApi', () => ({
@@ -50,6 +53,8 @@ vi.mock('@/domains/coreDam/keyword/composables/cachedKeywords', () => ({
 }))
 
 const QUEUE = 'mass-edit'
+// What the store writes to the console when a batch read of metadata fails.
+const LOAD_FAILED = 'uploadQueue: additional metadata could not be loaded'
 
 const listedAsset = (id: string) => ({
   id,
@@ -70,6 +75,8 @@ const detail = (id: string) => ({
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
 
   return await import('@/domains/coreDam/asset/store/uploadQueuesStore')
 }
@@ -104,13 +111,15 @@ describe('assets picked for mass edit', () => {
     expect(missing.status).toBe(UploadQueueItemStatus.Failed)
     expect(missing.error.hasError).toBe(true)
     // Own wording: this row was never uploaded and has no refresh button to send the user to.
-    expect(missing.error.message).toBe('system.uploadErrors.metadataUnavailable')
+    expect(missing.error.message).toBe(sk.system.uploadErrors.metadataUnavailable)
   })
 
   it('lets a later batch clear what an earlier failed one left on the row', async () => {
     const { useUploadQueuesStore } = await load()
     const store = useUploadQueuesStore()
-    fetchAssetListByIds.mockRejectedValueOnce(new Error('the asset service is down'))
+    const down = new Error('the asset service is down')
+    fetchAssetListByIds.mockRejectedValueOnce(down)
+    const errors = takeConsole('error')
 
     await store.addByAssets(QUEUE, [listedAsset('asset-1')] as never)
     await vi.waitFor(() => expect(itemsOf(store as never)[0].status).not.toBe(UploadQueueItemStatus.Loading))
@@ -121,12 +130,15 @@ describe('assets picked for mass edit', () => {
     // Overlapping selections fetch the same asset twice.
     // In order, the second fetch has the metadata the first one warned about, so the warning must go.
     expect(itemsOf(store as never)[0].error.hasError).toBe(false)
+    expect(errors()).toEqual([[LOAD_FAILED, down]])
   })
 
   it('fails all of them when the metadata call itself does', async () => {
     const { useUploadQueuesStore } = await load()
     const store = useUploadQueuesStore()
-    fetchAssetListByIds.mockRejectedValue(new Error('the asset service is down'))
+    const down = new Error('the asset service is down')
+    fetchAssetListByIds.mockRejectedValue(down)
+    const errors = takeConsole('error')
 
     await store.addByAssets(QUEUE, [listedAsset('asset-1'), listedAsset('asset-2')] as never)
     await vi.waitFor(() => expect(itemsOf(store as never)[1].status).not.toBe(UploadQueueItemStatus.Loading))
@@ -134,6 +146,7 @@ describe('assets picked for mass edit', () => {
     // Fire-and-forget: a rejection here used to leave every item being fetched on `Loading`.
     const statuses = itemsOf(store as never).map((item) => item.status)
     expect(statuses).toEqual([UploadQueueItemStatus.Failed, UploadQueueItemStatus.Failed])
+    expect(errors()).toEqual([[LOAD_FAILED, down]])
   })
 })
 
@@ -162,7 +175,7 @@ describe('an asset picked for mass edit whose file the server may still be proce
       const [picked] = itemsOf(store as never)
       expect([picked.status, picked.canEditMetadata]).toEqual([UploadQueueItemStatus.Failed, false])
       expect(picked.error).toEqual(
-        expect.objectContaining({ hasError: true, message: 'system.uploadErrors.assetFileStillProcessing' })
+        expect.objectContaining({ hasError: true, message: sk.system.uploadErrors.assetFileStillProcessing })
       )
     }
   )
@@ -231,18 +244,22 @@ describe('an asset picked for mass edit whose file the server may still be proce
     expect([picked.error.hasError, picked.error.message]).toEqual([false, ''])
   })
 
-  it.each<[string, (answer: (assets: unknown[]) => void, fail: (error: Error) => void) => void]>([
+  const batchDown = new Error('the asset service is down')
+  // The last column is what the store writes to the console.
+  it.each<[string, (answer: (assets: unknown[]) => void, fail: (error: Error) => void) => void, unknown[][]]>([
     [
       'answered with the asset',
       (answer) => answer([{ ...withFile('asset-1', 'processed'), keywords: ['keyword-of-the-batch'] }]),
+      [],
     ],
-    ['answered without the asset', (answer) => answer([])],
-    ['failed', (_answer, fail) => fail(new Error('the asset service is down'))],
+    ['answered without the asset', (answer) => answer([]), []],
+    ['failed', (_answer, fail) => fail(batchDown), [[LOAD_FAILED, batchDown]]],
   ])(
     'keeps the form the metadata notification gave it, and what was typed into it, when its batch then %s',
-    async (_how, endBatch) => {
+    async (_how, endBatch, logged) => {
       vi.useFakeTimers()
       onTestFinished(() => void vi.useRealTimers())
+      const errors = takeConsole('error')
       const { useUploadQueuesStore } = await load()
       const store = useUploadQueuesStore()
       let answerBatch: (assets: unknown[]) => void = () => undefined
@@ -277,6 +294,7 @@ describe('an asset picked for mass edit whose file the server may still be proce
         ['keyword-typed'],
       ])
       expect([row.error.hasError, row.error.message]).toEqual([false, ''])
+      expect(errors()).toEqual(logged)
     }
   )
 
@@ -345,7 +363,7 @@ describe('an asset picked for mass edit whose file the server may still be proce
 
     const [picked] = itemsOf(store as never)
     expect([picked.status, picked.canEditMetadata]).toEqual([UploadQueueItemStatus.Failed, false])
-    expect(picked.error.message).toBe('system.uploadErrors.metadataUnavailable')
+    expect(picked.error.message).toBe(sk.system.uploadErrors.metadataUnavailable)
   })
 
   it('gets its metadata and its form from the metadata notification, and loses the text', async () => {
@@ -500,8 +518,10 @@ describe('mass operations on assets picked for mass edit', () => {
 
   it('leave out a row whose metadata never came, as the bulk save does', async () => {
     const { fail, fillAll, rows, written } = await pickTwo()
+    const down = new Error('the asset service is down')
+    const errors = takeConsole('error')
 
-    fail(new Error('the asset service is down'))
+    fail(down)
     await vi.waitFor(() => expect(rows().map((row) => row.status)).toEqual(['failed', 'failed']))
     fillAll()
 
@@ -509,5 +529,6 @@ describe('mass operations on assets picked for mass edit', () => {
       [undefined, [], []],
       [undefined, [], []],
     ])
+    expect(errors()).toEqual([[LOAD_FAILED, down]])
   })
 })

@@ -467,6 +467,7 @@ describe('the tab of the region of interest of an image', () => {
     await settled()
     expect([framed(), spinners(), heldBy(ui).loading]).toEqual([detailOf('file-1') + 'm1', 0, false])
     expect(buttonsNamed(document.body, 'Refresh previews')).toHaveLength(1)
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/file-1/roi?limit=25&offset=0'])
   })
 
   it('draws the turned image whether or not the file could be read again', async () => {

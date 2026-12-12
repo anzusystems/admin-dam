@@ -413,6 +413,7 @@ describe('metadata typed into the detail and not saved, when the detail is switc
     await arrow(RIGHT)
 
     expect([detail.question() === null, detail.shown(), reads('asset-3')]).toEqual([false, '2 / 3 asset-2', [0]])
+    expect(detail.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   // The save sends what the form held when it started. Text typed after that is not part of it.
@@ -806,6 +807,7 @@ describe('the read of the neighbour that fails', () => {
 
     expect(list.alerts()).toEqual([SYSTEM_ERROR])
     expect([panel().textContent, active(list), address()]).toEqual([NO_ASSET, tile, LIST])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/' + id])
   })
 
   it.each<[string, typeof RIGHT | typeof LEFT, string]>([
@@ -826,6 +828,7 @@ describe('the read of the neighbour that fails', () => {
         LIST,
       ])
       expect(panel().textContent).toBe(NO_ASSET)
+      expect(detail.apiErrors()).toEqual(['/adm/v1/asset/' + id])
     }
   )
 
@@ -841,6 +844,8 @@ describe('the read of the neighbour that fails', () => {
 
     expect([list.alerts(), active(list), reads('asset-2', 'asset-3')]).toEqual([[], [false, true, false], [1, 1]])
     expect(panel().querySelector('.anzu-copy-text > span')?.textContent).toBe('asset-2')
+    // Written down all the same.
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-3'])
   })
 
   it('is not told once the user is on the way to another page', async () => {
@@ -861,5 +866,6 @@ describe('the read of the neighbour that fails', () => {
     arrive()
     await settled()
     expect([list.alerts(), list.router.currentRoute.value.path]).toEqual([[], '/settings'])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-3'])
   })
 })

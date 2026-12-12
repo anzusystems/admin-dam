@@ -62,6 +62,7 @@ describe('a row of the upload queue', () => {
               customData: item.customData,
               keywords: item.keywords,
               authors: item.authors,
+              sources: item.sources,
               item,
               refreshDisabled: false,
               mainFileSingleUse: item.mainFileSingleUse,

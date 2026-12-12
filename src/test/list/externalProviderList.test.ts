@@ -1,6 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { createApp, nextTick, ref } from 'vue'
+
+import { testEnvironment } from '@/test/testEnvironment'
 
 const execute = vi.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => [])
 
@@ -59,7 +61,10 @@ const load = async () => {
   const { useExternalProviderAssetListStore } =
     await import('@/domains/coreDam/externalProvider/store/externalProviderAssetListStore')
 
-  const actions = useExternalProviderAssetListActions()
+  // In an app with a router, as on the page: the actions look the route up.
+  const actions = createApp({})
+    .use(testEnvironment)
+    .runWithContext(() => useExternalProviderAssetListActions())
   // The provider is searched, never listed: without a term the list asks for nothing.
   actions.filterData.term = 'cat'
 

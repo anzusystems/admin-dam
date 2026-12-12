@@ -201,6 +201,8 @@ describe('the link of the download dialog of a detail, the slot changed while th
     await answer(1)
 
     expect([shows(), ui.alerts()]).toEqual([{ slot: 'free', waiting: false, link: signed(OTHER) }, []])
+    // Written down all the same.
+    expect(ui.apiErrors()).toEqual(['/adm/v1/audio/file-a/download-link'])
   })
 
   it('says once that the address of the file of the slot picked could not be had', async () => {
@@ -211,5 +213,6 @@ describe('the link of the download dialog of a detail, the slot changed while th
     await answer(1, false)
 
     expect([shows(), ui.alerts()]).toEqual([{ slot: 'free', waiting: false, link: null }, [SYSTEM_ERROR]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/audio/file-b/download-link'])
   })
 })

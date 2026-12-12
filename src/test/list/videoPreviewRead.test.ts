@@ -273,6 +273,7 @@ describe('the card of the preview image of a video, when what it reads cannot be
     await pickSlot('default')
     await eventually(() => expect(tab()).toEqual(WITH_SAVED))
     expect([filesRead(), ui.alerts()]).toEqual([[FIRST, SECOND, FIRST], [SYSTEM_ERROR]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + SECOND])
   })
 
   it('stops spinning when the file of the main slot cannot be read as the tab is opened, and says so once', async () => {
@@ -286,6 +287,7 @@ describe('the card of the preview image of a video, when what it reads cannot be
 
     await pickSlot('extra')
     await eventually(() => expect(tab()).toEqual(NO_IMAGE))
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + FIRST])
   })
 
   it('keeps its buttons when the image of the file cannot be read, says so once, and the image can be taken away', async () => {
@@ -300,6 +302,7 @@ describe('the card of the preview image of a video, when what it reads cannot be
     buttonsNamed(detail()!, 'Unassign image')[0].click()
     await eventually(() => expect(ui.alerts()).toEqual([SYSTEM_ERROR, UPDATED]))
     expect([saves(), tab()]).toEqual([[['/adm/v1/video/' + FIRST, null]], NO_IMAGE])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/' + SAVED!.imageFile])
   })
 
   /*
@@ -330,6 +333,7 @@ describe('the card of the preview image of a video, when what it reads cannot be
       [['/adm/v1/video/' + FIRST, { imageFile: OF_IMAGE, position: 0 }]],
       { ...WITH_SAVED, picture: 'none' },
     ])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/' + OF_IMAGE])
   })
 })
 
@@ -379,6 +383,8 @@ describe('the card of the preview image of a video, the slot changed twice while
     expect([tab().spins, tab().buttons, ui.alerts()]).toEqual([true, [], []])
     await answer(1)
     expect([slotSaid(), tab(), ui.alerts()]).toEqual(['default', WITH_SAVED, []])
+    // Written down all the same.
+    expect(ui.apiErrors()).toEqual(['/adm/v1/video/' + SECOND])
   })
 })
 

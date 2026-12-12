@@ -150,6 +150,7 @@ describe('the card of the preview image of a video, when its image cannot be rea
 
     await eventually(() => expect(card()).toEqual({ picture: true, tryAgain: false }))
     expect([server.sent('GET', OF_SAVED).length, ui.alerts()]).toEqual([2, [SYSTEM_ERROR]])
+    expect(ui.apiErrors()).toEqual(['/adm/v1/image/image-saved'])
   })
 
   it('offers nothing of the kind once the image was read', async () => {

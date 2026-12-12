@@ -6,6 +6,8 @@ import type { Component } from 'vue'
 import { VLayout } from 'vuetify/components'
 
 import { formMetadataOfAsset } from '@/domains/coreDam/shared/services/upload/queueRowBaseline'
+import sk from '@/locales/sk'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import { assetDetail, assetFile, createFakeDam, httpError, queueRow, validationError } from '@/test/support/fakeDam'
 import type { FakeAssetFile, FakeDam, FakeDamAnswer } from '@/test/support/fakeDam'
 import { buttonsNamed, customField, eventually, startUploadUi, stopUploadUi } from '@/test/support/uploadUi'
@@ -23,6 +25,7 @@ let server: FakeDam
 vi.mock('@/shared/apiClients/damClient', () => ({ damClient: () => server.client }))
 
 const BULK = /^\/adm\/v1\/asset\/metadata-bulk-update$/
+const BULK_URL = '/adm/v1/asset/metadata-bulk-update'
 const saved = () => server.sent('PATCH', BULK).map((request) => JSON.parse(request.data as string))
 
 const SYSTEM_ERROR = 'System error, try again later or contact administrator'
@@ -46,10 +49,14 @@ const formOf = (asset: ReturnType<typeof assetDetail>) => formMetadataOfAsset(as
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded. A refused field is named by them.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
+  const library = await import('@anzusystems/common-admin')
 
   return {
-    library: await import('@anzusystems/common-admin'),
+    library,
     api: await import('@/domains/coreDam/asset/api/assetApi'),
+    apiErrors: reportApiErrors(library),
   }
 }
 
@@ -131,7 +138,7 @@ describe('bulk metadata update', () => {
   })
 
   it('stops at the batch that fails: the ones before it are sent, the ones after it are not', async () => {
-    const { api } = await load()
+    const { api, apiErrors } = await load()
     let batches = 0
     server.on('PATCH', BULK, (request) => {
       if (++batches === 2) throw httpError(500)
@@ -143,6 +150,7 @@ describe('bulk metadata update', () => {
     await expect(api.bulkUpdateAssetsMetadata(items as never)).rejects.toThrow()
 
     expect(saved().map((batch) => batch.length)).toEqual([10, 10])
+    expect(apiErrors()).toEqual([BULK_URL])
   })
 })
 
@@ -150,23 +158,36 @@ describe('bulk metadata update', () => {
  * How each save fails, by what the server did: the error kinds the
  * alerts know, as for any request made through the library helpers.
  * Only a 200 carries the saved metadata. Any other answer, including other 2xx, is a failed save.
+ * The last column says whether the library reports it, as `reported` below explains.
  */
-const failures: Array<[string, () => FakeDamAnswer, (library: Library, error: unknown) => boolean]> = [
-  ['no access (403)', failWith(() => httpError(403)), (library, error) => library.isAnzuApiForbiddenError(error)],
+const failures: Array<[string, () => FakeDamAnswer, (library: Library, error: unknown) => boolean, boolean]> = [
+  [
+    'no access (403)',
+    failWith(() => httpError(403)),
+    (library, error) => library.isAnzuApiForbiddenError(error),
+    false,
+  ],
   [
     'a validation error (422)',
     failWith(() => validationError({ '[0].keywords': ['error_field_empty'] })),
     (library, error) => library.isAnzuApiValidationError(error),
+    false,
   ],
-  ['a server error (500)', failWith(() => httpError(500)), (library, error) => library.isAnzuApiAxiosError(error)],
-  ['no content (204)', answerWith({ status: 204 }), (library, error) => library.isAnzuApiAxiosError(error)],
+  [
+    'a server error (500)',
+    failWith(() => httpError(500)),
+    (library, error) => library.isAnzuApiAxiosError(error),
+    true,
+  ],
+  ['no content (204)', answerWith({ status: 204 }), (library, error) => library.isAnzuApiAxiosError(error), true],
   [
     'an answer other than 200, with a body (201)',
     answerWith({ status: 201, data: [] }),
     (library, error) => library.isAnzuApiAxiosError(error),
+    true,
   ],
-  ['no network', failWith(unreachable), (library, error) => library.isAnzuApiAxiosError(error)],
-  ['no answer in time', failWith(timedOut), (library, error) => library.isAnzuApiTimeoutError(error)],
+  ['no network', failWith(unreachable), (library, error) => library.isAnzuApiAxiosError(error), true],
+  ['no answer in time', failWith(timedOut), (library, error) => library.isAnzuApiTimeoutError(error), false],
 ]
 
 // What is logged for the api error logger, as for other requests:
@@ -192,8 +213,8 @@ describe.each(saves)('%s', (_name, save) => {
     server.asset(assetDetail('asset-1'))
   })
 
-  it.each(failures)('fails with the error the alerts know: %s', async (_failure, refuse, isKind) => {
-    const { library, api } = await load()
+  it.each(failures)('fails with the error the alerts know: %s', async (_failure, refuse, isKind, isReported) => {
+    const { library, api, apiErrors } = await load()
     server.on('PATCH', BULK, refuse)
 
     const failed = await save(api).then(
@@ -202,6 +223,7 @@ describe.each(saves)('%s', (_name, save) => {
     )
 
     expect(isKind(library, failed)).toBe(true)
+    expect(apiErrors()).toEqual(isReported ? [BULK_URL] : [])
   })
 
   it.each(reported)('writes the failure down, or not, as the other requests do: %s', async (_failure, refuse, kept) => {
@@ -504,16 +526,17 @@ describe('the save of one asset', () => {
     })
 
     it.each([
-      ['a server error (500)', failWith(() => httpError(500)), SYSTEM_ERROR],
-      ['no access (403)', failWith(() => httpError(403)), ACCESS_DENIED],
-      ['an answer other than 200 (201)', answerWith({ status: 201, data: [] }), SYSTEM_ERROR],
-      ['no content (204)', answerWith({ status: 204 }), SYSTEM_ERROR],
-    ])('says why when the save fails: %s', async (_failure, refuse, alert) => {
+      ['a server error (500)', failWith(() => httpError(500)), SYSTEM_ERROR, [BULK_URL]],
+      ['no access (403)', failWith(() => httpError(403)), ACCESS_DENIED, []],
+      ['an answer other than 200 (201)', answerWith({ status: 201, data: [] }), SYSTEM_ERROR, [BULK_URL]],
+      ['no content (204)', answerWith({ status: 204 }), SYSTEM_ERROR, [BULK_URL]],
+    ])('says why when the save fails: %s', async (_failure, refuse, alert, reported) => {
       server.on('PATCH', BULK, refuse)
-      const { save, alerts } = await mountPanel(panel, namedTitle)
+      const { save, alerts, apiErrors } = await mountPanel(panel, namedTitle)
 
       save().click()
       await eventually(() => expect(alerts()).toEqual([alert]))
+      expect(apiErrors()).toEqual(reported)
     })
   })
 
@@ -582,13 +605,14 @@ describe('the save of one asset', () => {
         BULK,
         failWith(() => httpError(500))
       )
-      const { save, alerts, root } = await mountPanel(panel, namedTitle)
+      const { save, alerts, root, apiErrors } = await mountPanel(panel, namedTitle)
       await typeTitle(root, 'typed')
 
       save().click()
       await eventually(() => expect(alerts()).toEqual([SYSTEM_ERROR]))
 
       expect(standsOut(save())).toBe(true)
+      expect(apiErrors()).toEqual([BULK_URL])
     })
 
     it('does not stand out after a failed save of a form nothing was typed into', async () => {
@@ -597,12 +621,13 @@ describe('the save of one asset', () => {
         BULK,
         failWith(() => httpError(500))
       )
-      const { save, alerts } = await mountPanel(panel, namedTitle)
+      const { save, alerts, apiErrors } = await mountPanel(panel, namedTitle)
 
       save().click()
       await eventually(() => expect(alerts()).toEqual([SYSTEM_ERROR]))
 
       expect(standsOut(save())).toBe(false)
+      expect(apiErrors()).toEqual([BULK_URL])
     })
 
     it('stands out after a save that went through, for what was typed while it was on the wire', async () => {
@@ -647,7 +672,7 @@ describe('the save of one asset', () => {
 
     // The later save sent the current form and succeeded, so the earlier failure says nothing about the form.
     it('does not stand out after a save that failed when a save started after it had gone through', async () => {
-      const { save, alerts, first, second } = await twoSaves()
+      const { save, alerts, first, second, apiErrors } = await twoSaves()
 
       second.answer()
       await eventually(() => expect(alerts()).toEqual([UPDATED]))
@@ -655,6 +680,7 @@ describe('the save of one asset', () => {
       await eventually(() => expect(alerts()).toEqual([UPDATED, SYSTEM_ERROR]))
 
       expect(standsOut(save())).toBe(false)
+      expect(apiErrors()).toEqual([BULK_URL])
     })
 
     it.each([
@@ -669,16 +695,18 @@ describe('the save of one asset', () => {
       await eventually(() => expect(saves.alerts()).toEqual([SYSTEM_ERROR, SYSTEM_ERROR]))
 
       expect(standsOut(saves.save())).toBe(true)
+      expect(saves.apiErrors()).toEqual([BULK_URL, BULK_URL])
     })
 
     // The save still in flight took data off the previous asset. This asset must not put it back.
     it('does not stand out after a failed save of an asset opened while the save of another was on the wire', async () => {
-      const { save, alerts, second } = await twoSaves(() => openAsset(assetDetail('asset-2')))
+      const { save, alerts, second, apiErrors } = await twoSaves(() => openAsset(assetDetail('asset-2')))
 
       second.fail()
       await eventually(() => expect(alerts()).toEqual([SYSTEM_ERROR]))
 
       expect(standsOut(save())).toBe(false)
+      expect(apiErrors()).toEqual([BULK_URL])
     })
 
     // The form of the failed save is gone. The form in the panel now comes from the server unchanged.
@@ -687,7 +715,7 @@ describe('the save of one asset', () => {
       ['the same asset was read again', assetDetail('asset-1')],
     ])('does not stand out after a save that failed when %s while it was on the wire', async (_what, opened) => {
       const held = heldSave()
-      const { save, alerts, root } = await mountPanel(panel, namedTitle)
+      const { save, alerts, root, apiErrors } = await mountPanel(panel, namedTitle)
       await typeTitle(root, 'typed')
       save().click()
       await eventually(() => expect(saved()).toHaveLength(1))
@@ -697,6 +725,7 @@ describe('the save of one asset', () => {
       await eventually(() => expect(alerts()).toEqual([SYSTEM_ERROR]))
 
       expect(standsOut(save())).toBe(false)
+      expect(apiErrors()).toEqual([BULK_URL])
     })
   })
 })

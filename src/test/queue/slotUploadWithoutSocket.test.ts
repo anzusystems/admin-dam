@@ -2,6 +2,8 @@ import type { AssetDetailItemDto, UploadQueueItem } from '@anzusystems/common-ad
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import sk from '@/locales/sk'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import {
   assetDetail,
   assetFile,
@@ -60,16 +62,19 @@ const waitingSlotUpload = (over: Partial<UploadQueueItem> = {}) =>
 const load = async () => {
   vi.resetModules()
   setActivePinia(createPinia())
-  const { useDamConfigStore } = await import('@anzusystems/common-admin')
-  seedDamConfig(useDamConfigStore())
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  ;(await import('@/plugins/i18n')).i18n.global.setLocaleMessage('sk', sk)
+  const library = await import('@anzusystems/common-admin')
+  const apiErrors = reportApiErrors(library)
+  seedDamConfig(library.useDamConfigStore())
   const { useUploadQueuesStore } = await import('@/domains/coreDam/asset/store/uploadQueuesStore')
   const { useAssetDetailStore } = await import('@/domains/coreDam/asset/store/assetDetailStore')
 
-  return { store: useUploadQueuesStore(), detailStore: useAssetDetailStore() }
+  return { store: useUploadQueuesStore(), detailStore: useAssetDetailStore(), apiErrors }
 }
 
 const processingSlotUpload = async () => {
-  const { store, detailStore } = await load()
+  const { store, detailStore, apiErrors } = await load()
   const [row] = seedQueue(store, SLOTS, [waitingSlotUpload()])
   store.processUpload(SLOTS)
   await vi.advanceTimersByTimeAsync(0)
@@ -79,8 +84,10 @@ const processingSlotUpload = async () => {
   ])
   expect([row.status, row.assetId, row.fileId]).toEqual(['processing', 'asset-1', 'file-1'])
 
-  return { store, row, detailStore }
+  return { store, row, detailStore, apiErrors }
 }
+
+const SLOTS_READ = '/adm/v1/asset-slot/asset/asset-1'
 
 const slotFileIs = (status: FakeAssetFile['fileAttributes']['status'], over: Partial<FakeAssetFile> = {}) =>
   server.slotFile('asset-1', 'extra', assetFile('file-1', status, { asset: 'asset-1', ...over }))
@@ -166,7 +173,7 @@ describe('a slot upload whose file is not the main file of the asset', () => {
 
     expect(row.status).toBe('processing')
     expect(row.error.hasError).toBe(true)
-    expect(row.error.message).toBe('system.uploadErrors.processingTooLongSlot')
+    expect(row.error.message).toBe(sk.system.uploadErrors.processingTooLongSlot)
     expect([store.getQueueProcessedCount(SLOTS), store.getQueueTotalCount(SLOTS)]).toEqual([0, 1])
     const reads = server.slotReads('asset-1')
 
@@ -382,23 +389,23 @@ describe('a slot upload whose file the server cannot tell about', () => {
     expect(server.slotReads('asset-1')).toBe(3)
     expect(row.status).toBe('failed')
     expect(row.error.hasError).toBe(true)
-    expect(row.error.message).toBe('system.uploadErrors.fileMissing')
+    expect(row.error.message).toBe(sk.system.uploadErrors.fileMissing)
     expect([store.getQueueProcessedCount(SLOTS), store.getQueueTotalCount(SLOTS)]).toEqual([1, 1])
   })
 
   // Deleted while its file was processed: the server answers 404 for the slot list.
   // That is an answer, since the file is in no slot of a missing asset.
   it('fails with a text of its own once the server did not know its asset three times', async () => {
-    const { store, row } = await processingSlotUpload()
+    const { store, row, apiErrors } = await processingSlotUpload()
     server.assetDeleted('asset-1')
 
     await vi.advanceTimersByTimeAsync(SEVERAL_READS)
 
-    expect(server.slotReads('asset-1')).toBe(3)
+    expect([server.slotReads('asset-1'), apiErrors()]).toEqual([3, [SLOTS_READ]])
     expect(row.status).toBe('failed')
     expect(row.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.fileMissing',
+      message: sk.system.uploadErrors.fileMissing,
       assetFileFailReason: 'none',
     })
     expect([store.getQueueProcessedCount(SLOTS), store.getQueueTotalCount(SLOTS)]).toEqual([1, 1])
@@ -408,28 +415,31 @@ describe('a slot upload whose file the server cannot tell about', () => {
     expect(server.slotReads('asset-1')).toBe(3)
   })
 
-  const unreadable: Array<[string, () => unknown]> = [
+  // The last column is what the library writes down: the first of the reads that fail in a row.
+  const unreadable: Array<[string, () => unknown, string[]]> = [
     [
       'cannot be read',
       () => {
         throw new Error('the asset service is down')
       },
+      [SLOTS_READ],
     ],
     [
       'is refused by a server in trouble',
       () => {
         throw httpError(500)
       },
+      [SLOTS_READ],
     ],
-    ['is answered by something that is no list', () => ({ data: { extra: 'file-1' }, totalCount: 1 })],
-    ['is answered by nothing at all', () => undefined],
+    ['is answered by something that is no list', () => ({ data: { extra: 'file-1' }, totalCount: 1 }), []],
+    ['is answered by nothing at all', () => undefined, [SLOTS_READ]],
   ]
 
   // Only a list that was read says a file is missing. A failed read says nothing.
   it.each(unreadable)(
     'is not given up on while the list %s, and is settled when it is read again',
-    async (_name, answer) => {
-      const { row } = await processingSlotUpload()
+    async (_name, answer, reported) => {
+      const { row, apiErrors } = await processingSlotUpload()
       server.asset(assetWithAnotherMainFile())
       server.slotsBy('asset-1', answer)
 
@@ -446,6 +456,7 @@ describe('a slot upload whose file the server cannot tell about', () => {
       await vi.advanceTimersByTimeAsync(10 * 60_000)
 
       expect(row.status).toBe('uploaded')
+      expect(apiErrors()).toEqual(reported)
     }
   )
 })

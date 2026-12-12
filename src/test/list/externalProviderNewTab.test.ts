@@ -348,6 +348,7 @@ describe('"Create empty asset" on the page of an external provider', () => {
       false,
       [{ address: '/assets/' + NEW, reachesOpener: false }],
     ])
+    expect(page.apiErrors()).toEqual(['/adm/v1/asset/licence/1'])
   })
 
   // Each confirm would open a tab and make an asset of its own.
@@ -438,6 +439,7 @@ describe('"Create empty asset" on the page of an external provider', () => {
     await answerCreate()
 
     expect([page.alerts(), tabs.given[0]!.sentTo, tabs.given[0]!.closed]).toEqual([[SYSTEM_ERROR], [], false])
+    expect(page.apiErrors()).toEqual(['/adm/v1/asset/licence/1'])
   })
 
   /*
@@ -511,6 +513,7 @@ describe('"Create empty asset" on the page of an external provider', () => {
     expect([page.alerts(), closeButtons().cancel.disabled]).toEqual([[SYSTEM_ERROR], false])
     closeButtons().cross.click()
     await eventually(() => expect(createDialog()).toBeNull())
+    expect(page.apiErrors()).toEqual(['/adm/v1/asset/licence/1'])
   })
 
   /*

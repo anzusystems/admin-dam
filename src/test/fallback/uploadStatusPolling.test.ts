@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from 'vue'
 
+import sk from '@/locales/sk'
+import { reportApiErrors } from '@/test/support/apiErrors'
 import {
   assetDetail,
   assetFile,
@@ -105,6 +107,8 @@ const start = async (notification?: NotificationConfig) => {
   uploadSettlementRuntime.scheduler = queueTimers
   seedDamConfig(useDamConfigStore())
   const { AVAILABLE_LANGUAGES, DEFAULT_LANGUAGE, i18n } = await import('@/plugins/i18n')
+  // The fresh modules hold a fresh i18n, without the messages the test setup loaded.
+  i18n.global.setLocaleMessage('sk', sk)
   const { damClient } = await import('@/shared/apiClients/damClient')
   createApp({ setup: () => () => null }).use(AnzuSystemsCommonAdmin, {
     i18n,
@@ -343,6 +347,7 @@ describe('the poll of a queue', () => {
 
   it('fails a row with a text of its own once the server did not know its asset three times', async () => {
     const store = await start()
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     const [row] = await sent(store, GLOBAL, [waitingUpload()])
     server.assetBy('asset-1', () => {
       throw httpError(404)
@@ -354,7 +359,7 @@ describe('the poll of a queue', () => {
     expect(row.status).toBe('failed')
     expect(row.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.fileMissing',
+      message: sk.system.uploadErrors.fileMissing,
       assetFileFailReason: 'none',
     })
     expect(row.canEditMetadata).toBe(false)
@@ -363,10 +368,13 @@ describe('the poll of a queue', () => {
     await vi.advanceTimersByTimeAsync(60 * MINUTE)
 
     expect(server.assetReads('asset-1')).toBe(3)
+    // The first of the reads that fail in a row.
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 
   it('warns on a row whose read failed three times, and takes the warning back with the read that answers', async () => {
     const store = await start()
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     const [row] = await sent(store, GLOBAL, [waitingUpload()])
     let down = true
     server.assetBy('asset-1', () => {
@@ -384,7 +392,7 @@ describe('the poll of a queue', () => {
     expect(row.status).toBe('processing')
     expect(row.error).toEqual({
       hasError: true,
-      message: 'system.uploadErrors.metadataFailed',
+      message: sk.system.uploadErrors.metadataFailed,
       assetFileFailReason: 'none',
     })
 
@@ -393,6 +401,7 @@ describe('the poll of a queue', () => {
 
     expect(row.status).toBe('processing')
     expect(row.error).toEqual({ hasError: false, message: '', assetFileFailReason: 'none' })
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 
   it('takes an answer to the read of several rows that carries no list for a read that failed', async () => {
@@ -417,8 +426,8 @@ describe('the poll of a queue', () => {
 
     expect(rows.map((row) => row.status)).toEqual(['processing', 'processing'])
     expect(rows.map((row) => row.error.message)).toEqual([
-      'system.uploadErrors.metadataFailed',
-      'system.uploadErrors.metadataFailed',
+      sk.system.uploadErrors.metadataFailed,
+      sk.system.uploadErrors.metadataFailed,
     ])
 
     answersAList = true
@@ -439,7 +448,7 @@ describe('the poll of a queue', () => {
     await vi.advanceTimersByTimeAsync(2 * MINUTE)
 
     expect(row.status).toBe('processing')
-    expect(row.error.message).toBe('system.uploadErrors.processingTooLong')
+    expect(row.error.message).toBe(sk.system.uploadErrors.processingTooLong)
     const reads = server.assetReads('asset-1')
 
     await vi.advanceTimersByTimeAsync(30 * MINUTE)
@@ -670,7 +679,7 @@ describe('what is written down of the reads that fail', () => {
     expect([server.slotReads('asset-9'), row.status, row.error.message]).toEqual([
       3,
       'failed',
-      'system.uploadErrors.fileMissing',
+      sk.system.uploadErrors.fileMissing,
     ])
     expect(logged).toEqual([{ url: '/adm/v1/asset-slot/asset/asset-9', status: 404 }])
   })
@@ -829,7 +838,7 @@ describe('what is written down of the reads that fail', () => {
     await vi.advanceTimersByTimeAsync(MINUTE)
 
     expect(server.assetReads('asset-1')).toBe(3)
-    expect(row.error.message).toBe('system.uploadErrors.metadataFailed')
+    expect(row.error.message).toBe(sk.system.uploadErrors.metadataFailed)
     expect(logged).toEqual([{ url: '/adm/v1/asset/asset-1', status: 500 }])
   })
 
@@ -882,11 +891,11 @@ describe('an upload whose finish request fails', () => {
     })
     store.processUpload(GLOBAL)
     await vi.advanceTimersByTimeAsync(0)
-    expect([row.status, row.error.message]).toEqual(['failed', 'system.uploadErrors.unknownError'])
+    expect([row.status, row.error.message]).toEqual(['failed', sk.system.uploadErrors.unknownError])
 
     await vi.advanceTimersByTimeAsync(30 * MINUTE)
     expect(server.assetReads('asset-1')).toBeGreaterThan(5)
-    expect([row.status, row.error.message]).toEqual(['failed', 'system.uploadErrors.unknownError'])
+    expect([row.status, row.error.message]).toEqual(['failed', sk.system.uploadErrors.unknownError])
 
     server.asset(assetDetail('asset-1'))
     await vi.advanceTimersByTimeAsync(10 * MINUTE)
@@ -923,6 +932,7 @@ describe('an upload whose finish request fails', () => {
 describe('an upload that fails after its row was warned that its data could not be loaded', () => {
   it('keeps the text of its failure at the reads that follow', async () => {
     const store = await start({ enabled: true, webSocketUrl: SOCKET_URL })
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     sockets[0].opens()
     const [row] = seedQueue(store, GLOBAL, [waitingUpload()])
     let answerFinish: () => void = () => undefined
@@ -940,11 +950,11 @@ describe('an upload that fails after its row was warned that its data could not 
     sockets[0].says('asset_metadata_processed', { asset: 'asset-1' })
     await vi.advanceTimersByTimeAsync(MINUTE)
     expect(server.assetReads('asset-1')).toBe(3)
-    expect([row.status, row.error.message]).toEqual(['uploading', 'system.uploadErrors.metadataFailed'])
+    expect([row.status, row.error.message]).toEqual(['uploading', sk.system.uploadErrors.metadataFailed])
 
     answerFinish()
     await vi.advanceTimersByTimeAsync(0)
-    const failure = { hasError: true, message: 'system.uploadErrors.unknownError', assetFileFailReason: 'none' }
+    const failure = { hasError: true, message: sk.system.uploadErrors.unknownError, assetFileFailReason: 'none' }
     expect([row.status, row.error]).toEqual(['failed', failure])
 
     await vi.advanceTimersByTimeAsync(10 * MINUTE)
@@ -954,6 +964,7 @@ describe('an upload that fails after its row was warned that its data could not 
     server.asset(assetDetail('asset-1', { mainFile: assetFile('file-1', 'stored', { asset: 'asset-1' }) }))
     await vi.advanceTimersByTimeAsync(10 * MINUTE)
     expect([row.status, row.error]).toEqual(['failed', failure])
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 
@@ -975,7 +986,7 @@ describe('an upload whose finish request the server answers with a refusal', () 
 
     expect([row.status, row.error.message, row.canEditMetadata]).toEqual([
       'failed',
-      'system.uploadErrors.unknownError',
+      sk.system.uploadErrors.unknownError,
       false,
     ])
     expect(queueTimers.waiting()).toBe(0)
@@ -992,7 +1003,7 @@ describe('an upload whose finish request the server answers with a refusal', () 
       validationError({ size: ['error_field_invalid'] })
     )
 
-    expect([row.status, row.error.message]).toEqual(['failed', 'system.uploadErrors.size'])
+    expect([row.status, row.error.message]).toEqual(['failed', sk.system.uploadErrors.size])
     expect(queueTimers.waiting()).toBe(0)
   })
 
@@ -1033,7 +1044,7 @@ describe('an upload whose finish request gets no answer, or the answer of a serv
       })
       store.processUpload(GLOBAL)
       await vi.advanceTimersByTimeAsync(0)
-      expect([row.status, row.error.message]).toEqual(['failed', 'system.uploadErrors.unknownError'])
+      expect([row.status, row.error.message]).toEqual(['failed', sk.system.uploadErrors.unknownError])
       expect(queueTimers.waiting()).toBe(1)
 
       server.asset(assetDetail('asset-1'))

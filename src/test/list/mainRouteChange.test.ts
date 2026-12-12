@@ -408,6 +408,7 @@ describe('the asset read again once the address of its file has changed', () => 
     expect(list.alerts()).toEqual([SYSTEM_ERROR, SYSTEM_ERROR])
     expect([title(place) === untouched, untouched?.value, route(place)]).toEqual([true, TYPED, PUBLIC])
     expect(list.active()).toEqual([false, true, false])
+    expect(list.apiErrors()).toEqual(['/adm/v1/image/file-2/make-private', '/adm/v1/image/file-2/make-private'])
   })
 
   it('is not read after a "Make public" the server refused, and is after one that went through', async () => {
@@ -446,6 +447,7 @@ describe('the asset read again once the address of its file has changed', () => 
     expect([server.sent('PATCH', MAKE_PUBLIC).length, reads(), route(inDetail)]).toEqual([2, [0, 2, 0], PUBLIC])
     expect([title(inDetail) === typedInto, typedInto.isConnected, typedInto.value]).toEqual([true, true, TYPED])
     expect(list.alerts()).toEqual([SYSTEM_ERROR, UPDATED])
+    expect(list.apiErrors()).toEqual(['/adm/v1/image/file-2/make-public'])
   })
 
   /*
@@ -475,6 +477,7 @@ describe('the asset read again once the address of its file has changed', () => 
     await fileMenu(inDetail, 'Make private')
 
     expect([list.alerts(), route(inDetail), reads()]).toEqual([[SYSTEM_ERROR], PUBLIC, [0, 1, 0]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/image/file-2/make-private'])
   })
 
   /*
@@ -571,6 +574,7 @@ describe('the asset read again once the address of its file has changed', () => 
 
       expect([server.sent('PATCH', MAKE_PRIVATE).length, route(inDetail), reads()]).toEqual([2, PRIVATE, [0, 2, 0]])
       expect(list.alerts()).toEqual([SYSTEM_ERROR])
+      expect(list.apiErrors()).toEqual(['/adm/v1/image/file-2/make-private'])
     })
   })
 
@@ -679,6 +683,7 @@ describe('the asset read again once the address of its file has changed', () => 
       ])
       expect([list.active(), standsOut(buttonsNamed(panel(), 'Save')[0])]).toEqual([[false, true, false], true])
       if (place === inDetail) expect(shown()).toBe('2 / 3 asset-2')
+      expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
     }
   )
 
@@ -693,6 +698,7 @@ describe('the asset read again once the address of its file has changed', () => 
     await eventually(() => expect(list.alerts()).toEqual([SYSTEM_ERROR]))
 
     expect([detail(), panel().textContent?.trim(), address()]).toEqual([null, 'No asset selected', LIST])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/asset-2'])
   })
 
   /*

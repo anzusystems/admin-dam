@@ -159,6 +159,7 @@ describe('a distribution deleted in the advanced settings of the distributions t
     expect([settings.spinners(), settings.bins()]).toEqual([0, 1])
     expect([settings.shows('dist-1'), settings.shows('dist-2')]).toEqual([false, true])
     expect([settings.says(LOAD_FAILED), settings.tryAgain(), server.sent('GET', LIST).length]).toEqual([false, null, 2])
+    expect(settings.apiErrors()).toEqual(['/adm/v1/distribution/asset/asset-1?limit=25&offset=0'])
   })
 
   it('leaves the tab saying its list could not be loaded when it was the last one and the read after fails', async () => {
@@ -184,6 +185,7 @@ describe('a distribution deleted in the advanced settings of the distributions t
 
     await eventually(() => expect(settings.says(NOTHING_TO_SHOW)).toBe(true))
     expect([settings.says(LOAD_FAILED), settings.tryAgain(), server.sent('GET', LIST).length]).toEqual([false, null, 3])
+    expect(settings.apiErrors()).toEqual(['/adm/v1/distribution/asset/asset-1?limit=25&offset=0'])
   })
 
   it('leaves no loader on, and is gone, when the settings were hidden while the delete was on its way', async () => {
@@ -252,5 +254,6 @@ describe('a distribution deleted in the advanced settings of the distributions t
     await eventually(() => expect(settings.managed()).toEqual(['remote-dist-1', 'remote-dist-2']))
     expect([settings.spinners(), settings.bins()]).toEqual([0, 2])
     expect(server.sent('GET', LIST)).toHaveLength(1)
+    expect(settings.apiErrors()).toEqual(['/adm/v1/distribution/dist-1'])
   })
 })

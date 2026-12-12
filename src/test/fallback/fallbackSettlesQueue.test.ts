@@ -2,6 +2,7 @@ import type { UploadQueueItem } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { reportApiErrors } from '@/test/support/apiErrors'
 import {
   assetDetail,
   assetFile,
@@ -170,6 +171,7 @@ describe('an upload no notification comes for', () => {
 
   it('is read again after a read that failed', async () => {
     const store = await load()
+    const apiErrors = reportApiErrors(await import('@anzusystems/common-admin'))
     const [row] = await uploadToProcessing(store, [waitingUpload()])
     let reads = 0
     server.assetBy('asset-1', () => {
@@ -183,6 +185,7 @@ describe('an upload no notification comes for', () => {
 
     expect(row.status).toBe('uploaded')
     expect(row.canEditMetadata).toBe(true)
+    expect(apiErrors()).toEqual(['/adm/v1/asset/asset-1'])
   })
 })
 

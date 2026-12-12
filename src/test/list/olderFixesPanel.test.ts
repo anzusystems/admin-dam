@@ -239,6 +239,7 @@ describe('two saves of the form of the panel on their way at once', () => {
     expect([list.alerts(), list.title().value, standsOut(list.save())]).toEqual([[UPDATED, SYSTEM_ERROR], TYPED, false])
     await list.pick(2)
     expect([questions(), list.active()]).toEqual([[], [false, false, true]])
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 
   it('leave unsaved what was typed between them when the second one fails', async () => {
@@ -259,6 +260,7 @@ describe('two saves of the form of the panel on their way at once', () => {
     expect([list.title().value, standsOut(list.save())]).toEqual(['typed after the first save', true])
     await list.pick(2)
     expect(questions()).toHaveLength(1)
+    expect(list.apiErrors()).toEqual(['/adm/v1/asset/metadata-bulk-update'])
   })
 })
 
@@ -296,6 +298,7 @@ describe('a change of the route of the file of the panel that fails while the pa
     await answer(answered)
 
     expect([list.alerts(), list.address()]).toEqual([alerts, at])
+    expect(list.apiErrors()).toEqual(['/adm/v1/image/file-1/make-private'])
   })
 
   it('is said, for "Make public" of its dialog, after "Stay" only', async () => {
@@ -342,5 +345,6 @@ describe('a change of the route of the file of the panel that fails while the pa
     await answer(STAY)
 
     expect([list.alerts(), list.address()]).toEqual([[SYSTEM_ERROR], LIST])
+    expect(list.apiErrors()).toEqual(['/adm/v1/image/file-1/make-public'])
   })
 })

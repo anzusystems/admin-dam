@@ -24,7 +24,7 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.4",
     "oxfmt": "^0.80.0",
-    "oxlint": "1.95.0",
+    "oxlint": "1.97.0",
     "typescript": "~7.0.2"
   },
   "engines": {
