@@ -8,6 +8,7 @@ import {
   DamAssetTypeDefault,
   assetFileIsImageFile,
   browserHistoryReplaceUrlByRouter,
+  imageDetailLink,
   isNull,
   usePageNavigation,
   useTheme,
@@ -113,11 +114,12 @@ const imageProperties = computed(() => {
             : '#ccc',
       }
     }
-    if (asset.value.mainFile.links.image_detail) {
+    const detail = imageDetailLink(asset.value.mainFile)
+    if (detail) {
       return {
-        url: asset.value.mainFile.links.image_detail.url,
-        width: asset.value.mainFile.links.image_detail.width,
-        height: asset.value.mainFile.links.image_detail.height,
+        url: detail.url,
+        width: detail.width,
+        height: detail.height,
         bgColor:
           assetFileIsImageFile(asset.value.mainFile) &&
           asset.value.mainFile.imageAttributes &&
