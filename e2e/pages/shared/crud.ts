@@ -83,6 +83,16 @@ export async function pickNow(page: Page, scope: Locator, label: string): Promis
   await page.keyboard.press('Escape')
 }
 
+/**
+ * Closes a select menu that stays open after a pick (a multi-select) with Escape, and only while one is open. With no
+ * menu open, Escape reaches the dialog around the field, and a dialog of common-admin closes on it since 2.4.3.
+ */
+export async function closeOpenMenu(page: Page): Promise<void> {
+  const menu = page.locator('.v-menu.v-overlay--active')
+  if (await menu.first().isVisible()) await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+}
+
 export async function pickOption(page: Page, combobox: Locator, option: string): Promise<void> {
   await combobox.click()
   await page.getByRole('option', { name: option, exact: true }).click()

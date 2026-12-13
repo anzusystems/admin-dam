@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { CORE_DAM_API } from '@pages/shared/constants'
 import { cardLoad, detailId, exactTextMatch } from '@pages/shared/admin'
-import { confirmCreate, createDialog, saveEdit, visibleCy } from '@pages/shared/crud'
+import { closeOpenMenu, confirmCreate, createDialog, saveEdit, visibleCy } from '@pages/shared/crud'
 import { datatable } from '@pages/shared/datatable'
 
 /**
@@ -45,7 +45,7 @@ async function pickSuggestion(page: Page, field: Locator, text: string): Promise
     .filter({ hasText: exactTextMatch(text) })
     .first()
     .click()
-  await page.keyboard.press('Escape')
+  await closeOpenMenu(page)
 }
 
 export async function openCreateDialog(page: Page): Promise<Locator> {
