@@ -493,6 +493,11 @@ describe('the overlay of the uploads', () => {
     it.each([
       ['a file is processed', [queueRow({ status: 'processing' }), queueRow({ status: 'waiting' })]],
       ['the finish request of a file is sent', [queueRow({ status: 'uploading', finishSent: true })]],
+      // Its request cannot be stopped, and the DAM creates the asset whatever the stop does.
+      [
+        'the import of an asset from an external provider is sent',
+        [queueRow({ type: 'externalProviderAsset', status: 'uploading', externalProviderAssetId: 'ext-1' })],
+      ],
     ])('says in its question that files already processing are still finished, while %s', async (_what, rows) => {
       const { close } = await mountOverlay(rows)
 
