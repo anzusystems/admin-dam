@@ -61,7 +61,24 @@ const lacksExtSystemAccess = (extSystemId: IntegerId): boolean => {
   return !canSafe([ACL.DAM_EXT_SYSTEM_READ, ACL.DAM_CUSTOM_FORM_ELEMENT_READ, ACL.DAM_ASSET_CUSTOM_FORM_READ])
 }
 
+// Firefox stops the requests of a page it reloads right after `beforeunload`, and keeps the page until the new one
+// arrives. A start-up that fails meanwhile failed because of the reload, and a redirect would race it.
+let unloading = false
+window.addEventListener('beforeunload', () => {
+  unloading = true
+})
+// A page restored from the back-forward cache is live again.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) unloading = false
+})
+
 export async function createAppInitialize(to: RouteLocationNormalized): Promise<NavigationGuardReturn> {
+  const result = await runAppInitialize(to)
+
+  return unloading ? false : result
+}
+
+async function runAppInitialize(to: RouteLocationNormalized): Promise<NavigationGuardReturn> {
   const { isStatusUnauthorized } = useLoginStatus(to)
   const { loadDamPrvConfig, loadDamConfigExtSystem, loadDamConfigAssetCustomFormElements, getDamConfigExtSystem } =
     useDamConfigState(damClient)
