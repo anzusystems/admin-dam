@@ -177,6 +177,50 @@ describe('a user read the browser stopped', () => {
   })
 })
 
+// Firefox stops the page's requests right after `beforeunload` and keeps the page until the new one arrives. The
+// loaders turn a stopped request into a bare `false`, so only the user read was told apart.
+describe('a start-up a reload cuts short', () => {
+  const reload = () => window.dispatchEvent(new Event('beforeunload'))
+
+  beforeEach(() => {
+    currentUser.value = { id: 1, adminToExtSystems: [], userToExtSystems: [1] }
+  })
+
+  it('leaves the navigation alone when the private configuration fails', async () => {
+    const { createAppInitialize } = await load()
+    const errors = takeConsole('error')
+    loadDamPrvConfig.mockImplementation(async () => {
+      reload()
+      throw CONFIG_REJECTION
+    })
+
+    expect(await createAppInitialize(route())).toBe(false)
+    expect(errors()).toHaveLength(1)
+  })
+
+  it.each([
+    ['the configuration', loadDamConfigExtSystem],
+    ['the custom form elements', loadDamConfigAssetCustomFormElements],
+  ])('leaves the navigation alone when %s of the ext system fails', async (_label, loader) => {
+    const { createAppInitialize } = await load()
+    loader.mockImplementation(async () => {
+      reload()
+      throw CONFIG_REJECTION
+    })
+
+    expect(await createAppInitialize(route())).toBe(false)
+  })
+
+  it('opens the error page after the back-forward cache restored the page', async () => {
+    const { createAppInitialize } = await load()
+    reload()
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    loadDamConfigExtSystem.mockRejectedValue(CONFIG_REJECTION)
+
+    expect(await createAppInitialize(route())).toBe('/error')
+  })
+})
+
 // The loaders reject with a bare `false` whatever the status was.
 // The backend lets only an admin or a user of the ext system read its configuration
 // (`dam_extSystem_read`, `dam_customFormElement_read`, `dam_assetCustomForm_read`).
