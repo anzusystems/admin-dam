@@ -36,6 +36,7 @@ const FIX = 'Please, fix these errors'
 const BULK = /^\/adm\/v1\/asset\/metadata-bulk-update$/
 const BULK_URL = '/adm/v1/asset/metadata-bulk-update'
 const LIST = /^\/adm\/v1\/asset\/licence\/search$/
+const STILL_FINISHED = 'Files that are already processing are still finished by the DAM.'
 
 // Put into the queue as is: nothing is known of what the server has, so the save sends such a row whole.
 const editable = (assetId: string, over: Partial<UploadQueueItem> = {}) =>
@@ -486,6 +487,30 @@ describe('the overlay of the uploads', () => {
       await eventually(() => expect(dialogButton('Cancel')).toBeNull())
 
       expect([held(), shown()]).toEqual([1, 'full'])
+    })
+
+    // #88055: the DAM finishes such a file whatever the stop does.
+    it.each([
+      ['a file is processed', [queueRow({ status: 'processing' }), queueRow({ status: 'waiting' })]],
+      ['the finish request of a file is sent', [queueRow({ status: 'uploading', finishSent: true })]],
+    ])('says in its question that files already processing are still finished, while %s', async (_what, rows) => {
+      const { close } = await mountOverlay(rows)
+
+      close().click()
+      await nextTick()
+
+      expect(document.body.querySelector('.v-dialog')?.textContent).toContain(STILL_FINISHED)
+    })
+
+    it('says nothing of processing files while the files are only waiting or being sent', async () => {
+      const { close } = await mountOverlay([queueRow({ status: 'uploading' }), queueRow({ status: 'waiting' })])
+
+      close().click()
+      await nextTick()
+
+      const question = document.body.querySelector('.v-dialog')?.textContent
+      expect(question).toContain('Do you want to stop the upload?')
+      expect(question).not.toContain(STILL_FINISHED)
     })
   })
 })

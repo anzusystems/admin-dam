@@ -14,6 +14,7 @@ import { useAssetFooterBulkSave } from '@/domains/coreDam/asset/composables/asse
 import { useAssetFooterUploadView } from '@/domains/coreDam/asset/composables/assetFooterUpload'
 import { metadataSaveFailed } from '@/domains/coreDam/asset/composables/metadataSaveFailed'
 import { useUploadQueuesStore } from '@/domains/coreDam/asset/store/uploadQueuesStore'
+import { rowFinishedAnyway } from '@/domains/coreDam/shared/services/upload/rowFinishedAnyway'
 import { QUEUE_ID_UPLOAD_GLOBAL } from '@/domains/coreDam/shared/services/upload/uploadQueueIds'
 import { ACL } from '@/domains/system/auth/auth'
 
@@ -46,6 +47,8 @@ const list = computed(() => uploadQueuesStore.getQueueItems(QUEUE_ID_UPLOAD_GLOB
 const isUploading = computed(() => queueTotalCount.value > queueProcessedCount.value)
 
 const isFinished = computed(() => queueTotalCount.value === queueProcessedCount.value)
+
+const someProcessing = computed(() => list.value.some(rowFinishedAnyway))
 
 const onStopConfirm = async () => {
   uploadQueuesStore.stopUpload(QUEUE_ID_UPLOAD_GLOBAL)
@@ -259,6 +262,7 @@ const onSaveAndClose = async () => {
             data-cy="button-close"
             :button-size="36"
             :is-uploading="isUploading"
+            :processing="someProcessing"
             @confirm="onStopConfirm"
           />
         </div>
