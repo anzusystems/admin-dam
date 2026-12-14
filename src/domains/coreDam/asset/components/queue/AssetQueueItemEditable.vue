@@ -4,10 +4,11 @@ import {
   ADamUploadQueueItem,
   UploadQueueItemStatus,
   isNull,
+  useAclAllowed,
   useAlerts,
 } from '@anzusystems/common-admin'
 import type { AssetCustomData, DocId, UploadQueueItem, UploadQueueItemStatusType } from '@anzusystems/common-admin'
-import { onUnmounted, ref, toRaw, watch } from 'vue'
+import { computed, onUnmounted, ref, toRaw, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -19,6 +20,8 @@ import { useCurrentExtSystem } from '@/domains/coreDam/asset/composables/current
 import { useAssetDetailStore } from '@/domains/coreDam/asset/store/assetDetailStore'
 import { useAssetListStore } from '@/domains/coreDam/asset/store/assetListStore'
 import { useUploadQueuesStore } from '@/domains/coreDam/asset/store/uploadQueuesStore'
+import { ROW_CANCEL_STATUSES } from '@/domains/coreDam/shared/services/upload/rowCancel'
+import { rowFinishedAnyway } from '@/domains/coreDam/shared/services/upload/rowFinishedAnyway'
 import { AssetMetadataValidationScopeSymbol } from '@/domains/coreDam/shared/validationScopes'
 import { ACL } from '@/domains/system/auth/auth'
 import { useWhileOnPage } from '@/domains/system/composables/whileOnPage'
@@ -63,15 +66,19 @@ const { showRecordWas, showErrorsDefault } = useAlerts()
 const whileOnPage = useWhileOnPage()
 const { opensInNewTab, openAssetInNewTab } = useAssetInNewTab()
 
-// `Processing` too: the server may take long over a file, and the row asks about it while it stays.
-// `Failed` too: delete does not help there, because a refused import never created an asset.
-const CANCEL_STATUSES: readonly UploadQueueItemStatusType[] = [
-  UploadQueueItemStatus.Loading,
-  UploadQueueItemStatus.Waiting,
-  UploadQueueItemStatus.Uploading,
-  UploadQueueItemStatus.Processing,
-  UploadQueueItemStatus.Failed,
-]
+// An import from an external provider is finished too once its request is sent, which the library does not know.
+const cancelStatuses = computed(() => (rowFinishedAnyway(props.item) ? [] : ROW_CANCEL_STATUSES))
+
+/*
+ * The bin deletes the asset once the row has it. Until then a row the library offers to remove, as a failed one or
+ * one processed for 20 s, is only taken out of the queue: the DAM still finishes a file it has (#88055).
+ * An import refused as a duplicate is failed and a duplicate without an asset of its own.
+ */
+const deleteAllowed = useAclAllowed(ACL.DAM_ASSET_DELETE)
+const assetDeletable = computed(
+  () => !isNull(props.item.assetId) && (props.item.canEditMetadata || props.item.isDuplicate) && deleteAllowed.value
+)
+const removeFromQueue = () => uploadQueuesStore.removeItem(props.queueId, props.item)
 
 const SHOW_REFRESH_AFTER_SECONDS = 20
 const showRefresh = ref(false)
@@ -159,6 +166,8 @@ watch(
     clearTimeout(refreshTimer.value)
     refreshTimer.value = undefined
     if (stillRunning(newValue)) {
+      // As in the library: the remove of a processing file comes 20 s after the DAM started on it, not after a long upload.
+      showRefresh.value = false
       refreshTimer.value = setTimeout(() => {
         // The status when the timer fires, not when it was set.
         if (stillRunning(props.item.status)) showRefresh.value = true
@@ -223,7 +232,7 @@ onUnmounted(() => {
     :item="item"
     :refresh-disabled="refreshDisabled"
     :disable-done-animation="disableDoneAnimation"
-    :cancel-statuses="CANCEL_STATUSES"
+    :cancel-statuses="cancelStatuses"
     :duplicate-notice="false"
     disable-form-on-duplicate
     :validation-scope="AssetMetadataValidationScopeSymbol"
@@ -275,11 +284,22 @@ onUnmounted(() => {
         {{ t('coreDam.asset.queueItem.edit') }}
       </VBtn>
     </template>
-    <template #remove>
+    <template #remove="{ offered }">
       <AActionDeleteButton
+        v-if="offered && !assetDeletable"
+        variant="icon"
+        button-class=""
+        button-t="coreDam.asset.queueItem.removeFromQueue"
+        dialog-message-t="common.damImage.queueItem.removeFromQueue"
+        dialog-confirm-button-t="common.button.remove"
+        data-cy="button-remove-from-queue"
+        @delete-record="removeFromQueue"
+      />
+      <AActionDeleteButton
+        v-else
         variant="icon"
         :acl="ACL.DAM_ASSET_DELETE"
-        :disabled="(!item.canEditMetadata && !item.isDuplicate) || assetDeleteOnItsWay(item.assetId)"
+        :disabled="!assetDeletable || assetDeleteOnItsWay(item.assetId)"
         button-class=""
         @delete-record="remove"
       />

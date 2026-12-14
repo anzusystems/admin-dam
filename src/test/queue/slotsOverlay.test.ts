@@ -15,6 +15,7 @@ const CLEAR = 'Clear'
 const CLOSE = 'Close'
 const STOP = 'Stop'
 const QUESTION = 'Do you want to stop the upload?'
+const STILL_FINISHED = 'Files that are already processing are still finished by the DAM.'
 
 const slotUpload = (status: UploadQueueItem['status'], over: Partial<UploadQueueItem> = {}) =>
   queueRow({ type: 'slotFile', status, slotName: 'extra', fileId: 'file-2', displayTitle: 'photo.jpg', ...over })
@@ -189,5 +190,31 @@ describe('the close button of the panel', () => {
     await eventually(() => expect(dialogButton('Cancel')).toBeNull())
 
     expect([held(), view.footerViewUploadSlots.value]).toEqual([1, 'compact'])
+  })
+
+  // #88055: the DAM finishes such a file whatever the stop does.
+  it.each([
+    ['a file is processed', [slotUpload('processing'), slotUpload('waiting', { slotName: 'bonus' })]],
+    ['the finish request of a file is sent', [slotUpload('uploading', { finishSent: true })]],
+  ])('says in its question that files already processing are still finished, while %s', async (_what, rows) => {
+    const { close } = await mountPanel(rows)
+
+    close().click()
+    await nextTick()
+
+    expect(document.body.querySelector('.v-dialog')?.textContent).toContain(STILL_FINISHED)
+  })
+
+  it('says nothing of processing files while the files are only waiting or being sent', async () => {
+    const { close } = await mountPanel([slotUpload('uploading'), slotUpload('waiting', { slotName: 'bonus' })], {
+      global: [queueRow({ status: 'processing', assetId: 'asset-9' })],
+    })
+
+    close().click()
+    await nextTick()
+
+    const question = document.body.querySelector('.v-dialog')?.textContent
+    expect(question).toContain(QUESTION)
+    expect(question).not.toContain(STILL_FINISHED)
   })
 })

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { AssetFileImage, DocId, DocIdNullable } from '@anzusystems/common-admin'
-import { ADialogToolbar, AssetFileProcessStatus, isNull } from '@anzusystems/common-admin'
+import { ADialogToolbar, AssetFileProcessStatus, imageDetailLink, isNull } from '@anzusystems/common-admin'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -43,10 +43,7 @@ const fileIdModel = computed({
   },
 })
 
-const src = computed(() => {
-  if (imageFile.value && imageFile.value.links?.image_detail) return imageFile.value.links.image_detail.url
-  return placeholder16x9
-})
+const src = computed(() => imageDetailLink(imageFile.value)?.url ?? placeholder16x9)
 
 const isDuplicate = computed(() => {
   if (imageFile.value && imageFile.value.fileAttributes.status === AssetFileProcessStatus.Duplicate) return true

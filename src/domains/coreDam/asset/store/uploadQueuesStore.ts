@@ -290,7 +290,7 @@ export const useUploadQueuesStore = defineStore('damUploadQueuesStore', () => {
           fetchKeywords: fetchCachedKeywords,
         },
         messages: {
-          // The slot row has only Cancel, so its text must not point to a refresh button.
+          // The slot row has no refresh, only Cancel or Remove from queue, so its text must not point to a refresh button.
           processingTooLong: (item) =>
             translate(
               item.type === UploadQueueItemType.SlotFile
@@ -696,6 +696,12 @@ export const useUploadQueuesStore = defineStore('damUploadQueuesStore', () => {
     core.stopItemUpload(queueId, queueItem)
   }
 
+  /** By identity: the index a row saw may belong to another row once the list changed, e.g. while its remove asked. */
+  function removeItem(queueId: string, queueItem: UploadQueueItem) {
+    const index = queues.value[queueId]?.items.findIndex((item) => toRaw(item) === toRaw(queueItem)) ?? -1
+    if (index > -1) core.removeByIndex(queueId, index)
+  }
+
   /*
    * Slot uploads of one asset differ only by file, so news naming only the asset would settle all of them.
    * A mass-edit row without a file id is equally ambiguous, so `matchAssetWithoutFile` matches only a processed file.
@@ -855,6 +861,7 @@ export const useUploadQueuesStore = defineStore('damUploadQueuesStore', () => {
     removeByAssetId,
     removeRowsOfDeletedAsset,
     removeByIndex,
+    removeItem,
     removeByExternalProviderAssetId,
     createQueue: core.createQueue,
     addQueueItem: core.addQueueItem,
