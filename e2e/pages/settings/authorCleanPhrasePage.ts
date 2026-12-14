@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { CORE_DAM_API } from '@pages/shared/constants'
 import { cardLoad, detailId, exactTextMatch } from '@pages/shared/admin'
-import { confirmCreate, createDialog, detailRow, saveEdit, visibleCy } from '@pages/shared/crud'
+import { closeOpenMenu, confirmCreate, createDialog, detailRow, saveEdit, visibleCy } from '@pages/shared/crud'
 import { datatable } from '@pages/shared/datatable'
 
 /**
@@ -52,7 +52,7 @@ async function pickFromSelect(page: Page, field: Locator, option: string): Promi
     .filter({ hasText: exactTextMatch(option) })
     .first()
     .click()
-  await page.keyboard.press('Escape')
+  await closeOpenMenu(page)
 }
 
 async function setSwitch(scope: Locator, dataCy: string, on: boolean): Promise<void> {
@@ -76,7 +76,7 @@ export async function fillCleanPhraseForm(page: Page, scope: Locator, data: Clea
     const options = page.locator('.v-overlay--active .v-list-item')
     await expect(options.first()).toBeVisible({ timeout: 15000 })
     await options.filter({ hasText: data.authorReplacement }).first().click()
-    await page.keyboard.press('Escape')
+    await closeOpenMenu(page)
   }
 }
 

@@ -7,6 +7,7 @@ import AssetQueueUploadList from '@/domains/coreDam/asset/components/queue/Asset
 import { FooterViewUpload, useAssetFooterUploadView } from '@/domains/coreDam/asset/composables/assetFooterUpload'
 import { useAssetFooterUploadSlotsView } from '@/domains/coreDam/asset/composables/assetFooterUploadSlots'
 import { useUploadQueuesStore } from '@/domains/coreDam/asset/store/uploadQueuesStore'
+import { rowFinishedAnyway } from '@/domains/coreDam/shared/services/upload/rowFinishedAnyway'
 import { QUEUE_ID_UPLOAD_SLOTS } from '@/domains/coreDam/shared/services/upload/uploadQueueIds'
 
 const { t } = useI18n()
@@ -40,6 +41,8 @@ const onStopConfirm = () => {
 }
 
 const isUploading = computed(() => queueTotalCount.value > queueProcessedCount.value)
+
+const someProcessing = computed(() => uploadQueuesStore.getQueueItems(QUEUE_ID_UPLOAD_SLOTS).some(rowFinishedAnyway))
 
 const classComputed = computed(() => {
   const classes = []
@@ -134,6 +137,7 @@ const classComputed = computed(() => {
           </VBtn>
           <ADamUploadQueueStopButton
             :is-uploading="isUploading"
+            :processing="someProcessing"
             @confirm="onStopConfirm"
           />
         </div>

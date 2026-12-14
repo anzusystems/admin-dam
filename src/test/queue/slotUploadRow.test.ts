@@ -106,8 +106,9 @@ const mountSlot = async (rows: UploadQueueItem[], slotHasFile = false, file = as
     picker: !!root.querySelector('[data-part="upload"]'),
   })
   const cancel = () => root.querySelector<HTMLButtonElement>('.dam-upload-queue__item-remove')
+  const button = (name: string) => root.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
 
-  return { store, rows: seeded, refreshList, root, shows, cancel }
+  return { store, rows: seeded, refreshList, root, shows, cancel, button }
 }
 
 beforeEach(() => {
@@ -209,12 +210,20 @@ describe('the upload into a slot leaving', () => {
     expect(shows().upload).toBe(true)
   })
 
-  it.each(['uploading', 'processing', 'failed'] as const)(
-    'asks for the slot list once when the %s upload is cancelled, which takes it out of the queue',
-    async (status) => {
-      const { store, refreshList, cancel, shows } = await mountSlot([slotUpload({ status })])
+  // The button of an uploading row cancels it. A failed row has a remove at once, a processing one after 20 s (#88055).
+  // This i18n has no messages, so a button is named by its key.
+  it.each([
+    ['uploading', 0, 'common.button.cancel'],
+    ['failed', 0, 'coreDam.asset.queueItem.removeFromQueue'],
+    ['processing', 20_000, 'coreDam.asset.queueItem.removeFromQueue'],
+  ] as const)(
+    'asks for the slot list once when the %s upload is taken out of the queue by its button',
+    async (status, wait, name) => {
+      vi.useFakeTimers()
+      const { store, refreshList, button, shows } = await mountSlot([slotUpload({ status })])
+      await vi.advanceTimersByTimeAsync(wait)
 
-      cancel()?.click()
+      button(name)!.click()
       await vi.waitFor(() => expect(store.getQueueItems(SLOTS)).toEqual([]))
       await nextTick()
 

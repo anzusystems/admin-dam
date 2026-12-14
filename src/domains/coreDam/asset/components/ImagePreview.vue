@@ -4,6 +4,7 @@ import {
   ADialogToolbar,
   AssetFileProcessStatus,
   DamAssetType as AssetTypeValue,
+  imageDetailLink,
   isNull,
   useAlerts,
 } from '@anzusystems/common-admin'
@@ -103,10 +104,7 @@ const readAgain = () => {
   if (!isNull(imagePreviewModel.value)) fetchImage(imagePreviewModel.value.imageFile)
 }
 
-const src = computed(() => {
-  if (shownFile.value && shownFile.value.links?.image_detail) return shownFile.value.links.image_detail.url
-  return placeholder16x9
-})
+const src = computed(() => imageDetailLink(shownFile.value)?.url ?? placeholder16x9)
 
 const isDuplicate = computed(() => {
   if (shownFile.value && shownFile.value.fileAttributes?.status === AssetFileProcessStatus.Duplicate) return true

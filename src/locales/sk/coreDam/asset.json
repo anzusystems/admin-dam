@@ -238,6 +238,7 @@
   },
   "queueItem": {
     "edit": "Upraviť",
+    "removeFromQueue": "Odobrať z fronty",
     "duplicate": "Duplikát",
     "viewOriginal": "Zobraziť originál"
   },

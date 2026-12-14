@@ -160,6 +160,10 @@ const switchSlot = (targetName: string) => {
 const cancelItem = (data: { index: number; item: UploadQueueItem; queueId: string }) => {
   uploadQueuesStore.stopItemUpload(data.queueId, data.item)
 }
+
+const removeItem = (data: { item: UploadQueueItem; queueId: string }) => {
+  uploadQueuesStore.removeItem(data.queueId, data.item)
+}
 </script>
 
 <template>
@@ -176,6 +180,7 @@ const cancelItem = (data: { index: number; item: UploadQueueItem; queueId: strin
             :item="uploadQueueItemInAnyProgress.item"
             :queue-id="QUEUE_ID_UPLOAD_SLOTS"
             @cancel-item="cancelItem"
+            @remove-item="removeItem"
           />
         </div>
       </VCol>

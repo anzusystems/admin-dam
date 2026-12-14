@@ -45,7 +45,7 @@ const queue: UploadQueueListBinding = {
   items: () => uploadQueuesStore.getQueueItems(props.queueId),
   // Uses the row's event names inside the queue.
   cancel: (item, _index, queueId) => uploadQueuesStore.stopItemUpload(queueId, item),
-  // A row is removed by its own delete, which removes it from the store.
+  // A row removes itself through the store, by its asset delete or by its remove from the queue.
   remove: () => undefined,
   refresh: (item) => uploadQueuesStore.refreshQueueItem(item),
   refreshMayHelp: () => false,

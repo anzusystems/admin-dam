@@ -3,6 +3,7 @@ import {
   DamAssetType,
   DamAssetTypeDefault,
   assetFileIsImageFile,
+  imageDetailLink,
 } from '@anzusystems/common-admin'
 import { storeToRefs } from 'pinia'
 import { computed, readonly, ref } from 'vue'
@@ -66,11 +67,12 @@ export function useAssetDetailActions() {
               : '#ccc',
         }
       }
-      if (asset.value.mainFile.links.image_detail) {
+      const detail = imageDetailLink(asset.value.mainFile)
+      if (detail) {
         return {
-          url: asset.value.mainFile.links.image_detail.url,
-          width: asset.value.mainFile.links.image_detail.width,
-          height: asset.value.mainFile.links.image_detail.height,
+          url: detail.url,
+          width: detail.width,
+          height: detail.height,
           bgColor:
             assetFileIsImageFile(asset.value.mainFile) &&
             asset.value.mainFile.imageAttributes &&

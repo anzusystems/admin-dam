@@ -15,6 +15,9 @@ const QUEUE = 'global'
 const REFRESH = 'Refresh'
 const CANCEL = 'Cancel'
 const DELETE = 'Delete'
+const REMOVE = 'Remove from queue'
+// The button of the question to remove a row from the queue.
+const REMOVE_ANSWER = 'Remove'
 const EDIT = 'Edit more'
 
 const failed = (): UploadQueueItem['error'] => ({ hasError: true, message: '', assetFileFailReason: 'unknown' })
@@ -55,9 +58,9 @@ afterEach(() => {
 describe('the cancel button of a row', () => {
   it('takes its own row out of the queue, whatever its place, and asks the server nothing', async () => {
     const { press, cards, held, rows } = await mountQueue([
-      queueRow({ status: 'processing', displayTitle: 'first.jpg' }),
-      queueRow({ status: 'processing', displayTitle: 'second.jpg', assetId: 'asset-2', fileId: 'file-2' }),
-      queueRow({ status: 'failed', displayTitle: 'third.jpg', assetId: 'asset-3', fileId: 'file-3', error: failed() }),
+      queueRow({ status: 'uploading', displayTitle: 'first.jpg' }),
+      queueRow({ status: 'uploading', displayTitle: 'second.jpg', assetId: 'asset-2', fileId: 'file-2' }),
+      queueRow({ status: 'uploading', displayTitle: 'third.jpg', assetId: 'asset-3', fileId: 'file-3' }),
     ])
 
     await press(1, CANCEL)
@@ -65,12 +68,6 @@ describe('the cancel button of a row', () => {
 
     expect(held()).toEqual(['first.jpg', 'third.jpg'])
     expect(rows[1].status).toBe('stop')
-
-    // A failed row is taken out the same way. An asset its upload may have made is left as it is.
-    await press(1, CANCEL)
-    await eventually(() => expect(cards()).toHaveLength(1))
-
-    expect(held()).toEqual(['first.jpg'])
     expect(server.requests).toEqual([])
   })
 
@@ -107,6 +104,71 @@ describe('the cancel button of a row', () => {
     expect(rows.map((row) => row.status)).toEqual(['stop', 'uploading', 'uploading'])
     expect(server.sent('PATCH')).toEqual([])
     expect(server.sent('DELETE')).toEqual([])
+  })
+})
+
+describe('the remove button of a row', () => {
+  const question = () => document.body.querySelector<HTMLElement>('.v-dialog')?.textContent?.replace(/\s+/g, ' ').trim()
+
+  // #88055: the DAM finishes a file it has, so the row only leaves the queue and an asset its upload made stays.
+  it('asks first, then takes only its own row out of the queue and asks the server nothing', async () => {
+    const { press, cards, held, rows } = await mountQueue([
+      queueRow({ status: 'failed', displayTitle: 'first.jpg', error: failed() }),
+      queueRow({ status: 'failed', displayTitle: 'second.jpg', assetId: 'asset-2', fileId: 'file-2', error: failed() }),
+    ])
+
+    await press(1, REMOVE)
+    expect(question()).toContain('Remove item from queue?')
+    expect(held()).toEqual(['first.jpg', 'second.jpg'])
+
+    dialogButton(REMOVE_ANSWER)?.click()
+    await eventually(() => expect(cards()).toHaveLength(1))
+
+    expect(held()).toEqual(['first.jpg'])
+    expect(rows[1].status).toBe('failed')
+    expect(server.requests).toEqual([])
+  })
+
+  // #88055: such an import is failed and a duplicate without an asset of its own, so a delete would do nothing.
+  it('takes out an import refused as a duplicate, which has no asset to delete', async () => {
+    const { press, cards, held } = await mountQueue([
+      queueRow({ type: 'externalProviderAsset', status: 'failed', isDuplicate: true, assetId: null, fileId: null }),
+    ])
+
+    await press(0, REMOVE)
+    dialogButton(REMOVE_ANSWER)?.click()
+    await eventually(() => expect(cards()).toHaveLength(0))
+
+    expect(held()).toEqual([])
+    expect(server.requests).toEqual([])
+  })
+
+  it('leaves the row in the queue when the question is answered no', async () => {
+    const { press, held } = await mountQueue([
+      queueRow({ status: 'failed', displayTitle: 'photo.jpg', error: failed() }),
+    ])
+
+    await press(0, REMOVE)
+    dialogButton(CANCEL)?.click()
+    await eventually(() => expect(dialogButton(REMOVE_ANSWER)).toBeNull())
+
+    expect(held()).toEqual(['photo.jpg'])
+  })
+
+  it('takes out its own row, not whatever row has moved to its place while it asked', async () => {
+    const { press, held, cards, rows, store } = await mountQueue([
+      queueRow({ status: 'uploading', displayTitle: 'first.jpg' }),
+      queueRow({ status: 'failed', displayTitle: 'second.jpg', assetId: 'asset-2', fileId: 'file-2', error: failed() }),
+      queueRow({ status: 'failed', displayTitle: 'third.jpg', assetId: 'asset-3', fileId: 'file-3', error: failed() }),
+    ])
+
+    await press(1, REMOVE)
+    // In the same tick as the answer, before the list is drawn again: the index the row knows is then stale.
+    store.stopItemUpload(QUEUE, rows[0])
+    dialogButton(REMOVE_ANSWER)?.click()
+    await eventually(() => expect(cards()).toHaveLength(1))
+
+    expect(held()).toEqual(['third.jpg'])
   })
 })
 
@@ -218,7 +280,7 @@ describe('the delete button of a row', () => {
       return { status: 204 }
     })
     const { press, held, cards } = await mountQueue([
-      queueRow({ status: 'processing', displayTitle: 'first.jpg' }),
+      queueRow({ status: 'uploading', displayTitle: 'first.jpg' }),
       editable({ displayTitle: 'second.jpg', assetId: 'asset-2', fileId: 'file-2' }),
       editable({ displayTitle: 'third.jpg', assetId: 'asset-3', fileId: 'file-3' }),
     ])
@@ -392,8 +454,8 @@ describe('the editable list of a queue', () => {
 
   it('has the mass operations beside the rows only while it holds more than one row', async () => {
     const { list, press, cards } = await mountQueue([
-      queueRow({ status: 'processing' }),
-      queueRow({ status: 'processing', assetId: 'asset-2', fileId: 'file-2' }),
+      queueRow({ status: 'uploading' }),
+      queueRow({ status: 'uploading', assetId: 'asset-2', fileId: 'file-2' }),
     ])
     expect(sidebar(list)?.textContent).toContain('Mass operations')
 

@@ -6,8 +6,10 @@ import {
   useDamAssetFileFailReason,
   useRemainingTime,
 } from '@anzusystems/common-admin'
-import { computed } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+import { rowCancelable, rowFinishSent } from '@/domains/coreDam/shared/services/upload/rowCancel'
 
 const props = withDefaults(
   defineProps<{
@@ -18,7 +20,10 @@ const props = withDefaults(
   {}
 )
 
-const emit = defineEmits<{ cancelItem: [data: { index: number; item: UploadQueueItem; queueId: string }] }>()
+const emit = defineEmits<{
+  cancelItem: [data: { index: number; item: UploadQueueItem; queueId: string }]
+  removeItem: [data: { item: UploadQueueItem; queueId: string }]
+}>()
 
 const { t } = useI18n()
 const { getAssetFileFailReasonOption } = useDamAssetFileFailReason()
@@ -49,18 +54,42 @@ const cancelItem = () => {
   emit('cancelItem', { index: props.index, item: props.item, queueId: props.queueId })
 }
 
-const showCancel = computed(() =>
-  (
-    [
-      UploadQueueItemStatus.Loading,
-      UploadQueueItemStatus.Waiting,
-      UploadQueueItemStatus.Uploading,
-      // `Processing` and `Failed` too: the row covers the slot for every status except `Uploaded`.
-      UploadQueueItemStatus.Processing,
-      UploadQueueItemStatus.Failed,
-    ] as unknown as UploadQueueItemStatusType
-  ).includes(props.item.status)
+const showCancel = computed(() => rowCancelable(props.item))
+
+/*
+ * The row covers the slot for every status except `Uploaded`, so one that cannot be cancelled can be removed, as in the
+ * library: a failed row at once, one under way 20 s after its last change of status, never while its finish request
+ * is on its way. Removing takes the row out of the queue only. The DAM still finishes a file it has (#88055).
+ * One button fits over the icon: Cancel while it can still stop the upload, which also takes the row out.
+ */
+const REMOVE_AFTER_SECONDS = 20
+const removeDue = ref(false)
+let removeTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => props.item.status,
+  (status) => {
+    clearTimeout(removeTimer)
+    removeTimer = undefined
+    removeDue.value = false
+    if (status !== UploadQueueItemStatus.Uploading && status !== UploadQueueItemStatus.Processing) return
+    removeTimer = setTimeout(() => {
+      removeDue.value = true
+    }, REMOVE_AFTER_SECONDS * 1000)
+  },
+  { immediate: true }
 )
+onUnmounted(() => clearTimeout(removeTimer))
+
+const showRemove = computed(() => {
+  if (showCancel.value) return false
+  if (props.item.status === UploadQueueItemStatus.Failed) return true
+
+  return removeDue.value && !rowFinishSent(props.item)
+})
+
+const removeItem = () => {
+  emit('removeItem', { item: props.item, queueId: props.queueId })
+}
 
 const { remainingTimeShort } = useRemainingTime()
 </script>
@@ -72,7 +101,7 @@ const { remainingTimeShort } = useRemainingTime()
         <div class="position-relative pr-1">
           <div
             class="dam-upload-queue__item-status align-center justify-center"
-            :class="{ 'dam-upload-queue__item-status--permanent': !showCancel }"
+            :class="{ 'dam-upload-queue__item-status--permanent': !showCancel && !showRemove }"
             :title="errorTitle"
           >
             <!--
@@ -125,6 +154,27 @@ const { remainingTimeShort } = useRemainingTime()
               location="bottom"
             >
               {{ t('common.button.cancel') }}
+            </VTooltip>
+          </VBtn>
+          <VBtn
+            v-else-if="showRemove"
+            :aria-label="t('coreDam.asset.queueItem.removeFromQueue')"
+            icon
+            variant="text"
+            :width="16"
+            :height="16"
+            class="dam-upload-queue__item-remove"
+            @click.stop="removeItem"
+          >
+            <VIcon
+              icon="mdi-trash-can-outline"
+              :size="16"
+            />
+            <VTooltip
+              activator="parent"
+              location="bottom"
+            >
+              {{ t('coreDam.asset.queueItem.removeFromQueue') }}
             </VTooltip>
           </VBtn>
         </div>

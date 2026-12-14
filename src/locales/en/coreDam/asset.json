@@ -238,6 +238,7 @@
   },
   "queueItem": {
     "edit": "Edit more",
+    "removeFromQueue": "Remove from queue",
     "duplicate": "Duplicate",
     "viewOriginal": "View original"
   },
