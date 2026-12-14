@@ -16,6 +16,7 @@ const SECOND = 1000
 const REFRESH = 'Refresh'
 const CANCEL = 'Cancel'
 const DELETE = 'Delete'
+const REMOVE = 'Remove from queue'
 const EDIT = 'Edit more'
 const UNKNOWN_ERROR = 'System error. Please try again later or contact the administrator.'
 
@@ -68,7 +69,7 @@ const mountQueue = async (rows: UploadQueueItem[], setup: Partial<UploadUiSetup>
       element,
       button,
       editPlace: () => element.querySelector('.justify-space-between')?.firstElementChild ?? null,
-      offers: () => [REFRESH, CANCEL].filter((name) => button(name)),
+      offers: () => [REFRESH, CANCEL, REMOVE].filter((name) => button(name)),
       picture: () => texts(element.querySelector('.asset-image')),
       duplicate: () => element.querySelector<HTMLElement>('.dam-upload-queue__overlay--warning'),
       error: () => element.querySelector<HTMLElement>('.dam-upload-queue__overlay--error'),
@@ -101,31 +102,115 @@ afterEach(() => {
 })
 
 describe('the cancel button of a row', () => {
-  it.each(['loading', 'waiting', 'uploading', 'processing', 'failed'] as const)(
-    'is there for a row that is %s',
+  it.each(['loading', 'waiting', 'uploading'] as const)('is there for a row that is %s', async (status) => {
+    const { card } = await mountQueue([queueRow({ status })])
+
+    expect(card().button(CANCEL)).not.toBeNull()
+  })
+
+  // #88055: the DAM finishes a file it has whatever the row does, and a failed row has nothing to cancel.
+  it.each(['processing', 'failed', 'uploaded', 'stop'] as const)(
+    'is not there for a row that is %s',
     async (status) => {
       const { card } = await mountQueue([queueRow({ status })])
 
-      expect(card().button(CANCEL)).not.toBeNull()
+      expect(card().button(CANCEL)).toBeNull()
     }
   )
 
-  it.each(['uploaded', 'stop'] as const)('is not there for a row that is %s', async (status) => {
-    const { card } = await mountQueue([queueRow({ status })])
+  it('goes once the finish request of the row is sent, and stays away when the row is processed or fails', async () => {
+    const { card, rows } = await mountQueue([queueRow({ status: 'uploading' })])
 
+    rows[0].finishSent = true
+    await nextTick()
     expect(card().button(CANCEL)).toBeNull()
-  })
 
-  it('goes when the row is settled, and comes back when the row fails after all', async () => {
-    const { card, rows } = await mountQueue([queueRow({ status: 'processing' })])
-
-    rows[0].status = 'uploaded'
+    rows[0].status = 'processing'
     await nextTick()
     expect(card().button(CANCEL)).toBeNull()
 
     rows[0].status = 'failed'
     await nextTick()
-    expect(card().button(CANCEL)).not.toBeNull()
+    expect(card().button(CANCEL)).toBeNull()
+  })
+
+  it('is not there for an import from an external provider while its request is sent, which a stop cannot stop', async () => {
+    const { card } = await mountQueue([queueRow({ type: 'externalProviderAsset', status: 'uploading' })])
+
+    expect(card().button(CANCEL)).toBeNull()
+  })
+})
+
+describe('the remove button of a row', () => {
+  it('is there at once for a failed row, in place of its delete', async () => {
+    const { card } = await mountQueue([queueRow({ status: 'failed', error: error('', 'unknown') })])
+
+    expect(card().button(REMOVE)).not.toBeNull()
+    expect(card().button(DELETE)).toBeNull()
+  })
+
+  it('comes twenty seconds after the row started processing, not sooner, however long its upload took', async () => {
+    const { card, rows } = await mountQueue([queueRow({ status: 'uploading' })])
+    await after(25 * SECOND)
+    expect(card().offers()).toEqual([REFRESH, CANCEL, REMOVE])
+
+    rows[0].finishSent = true
+    await nextTick()
+    expect(card().offers()).toEqual([REFRESH])
+
+    rows[0].status = 'processing'
+    await after(20 * SECOND - 1)
+    expect(card().offers()).toEqual([])
+
+    await after(1)
+    expect(card().offers()).toEqual([REFRESH, REMOVE])
+  })
+
+  it('takes the place of the delete of an uploaded row without its metadata twenty seconds after it was settled', async () => {
+    const { card } = await mountQueue([queueRow({ status: 'uploaded' })])
+    expect([card().button(REMOVE), card().button(DELETE)?.disabled]).toEqual([null, true])
+
+    await after(20 * SECOND)
+
+    expect([card().button(REMOVE), card().button(DELETE)]).toEqual([expect.anything(), null])
+  })
+
+  it('takes the place of the delete of an import refused as a duplicate, which has no asset of its own', async () => {
+    const { card } = await mountQueue([
+      queueRow({ type: 'externalProviderAsset', status: 'failed', isDuplicate: true, assetId: null, fileId: null }),
+    ])
+
+    expect([card().button(REMOVE), card().button(DELETE)]).toEqual([expect.anything(), null])
+  })
+
+  it('never comes while the finish request of the row is on its way', async () => {
+    const { card } = await mountQueue([queueRow({ status: 'uploading', finishSent: true })])
+
+    await after(60 * SECOND)
+
+    expect(card().button(REMOVE)).toBeNull()
+  })
+
+  it('gives way to the delete of the asset once the row has its metadata', async () => {
+    const { card, rows } = await mountQueue([queueRow({ status: 'processing' })])
+    await after(20 * SECOND)
+    expect(card().button(REMOVE)).not.toBeNull()
+
+    rows[0].canEditMetadata = true
+    await nextTick()
+
+    expect(card().button(REMOVE)).toBeNull()
+    expect(card().button(DELETE)?.disabled).toBe(false)
+  })
+
+  it('stays in place of the delete for a user who may not delete assets', async () => {
+    const { card } = await mountQueue([queueRow({ status: 'processing', canEditMetadata: true })], {
+      grants: ['dam_asset_update'],
+    })
+    await after(20 * SECOND)
+
+    expect(card().button(REMOVE)).not.toBeNull()
+    expect(card().button(DELETE)).toBeNull()
   })
 })
 
@@ -178,21 +263,22 @@ describe('the refresh button of a row that is under way', () => {
   it('goes away when the row fails after it was offered', async () => {
     const { card, rows } = await mountQueue([queueRow({ status: 'processing' })])
     await after(20 * SECOND)
-    expect(card().offers()).toEqual([REFRESH, CANCEL])
+    expect(card().offers()).toEqual([REFRESH, REMOVE])
 
     rows[0].error = error('', 'unknown')
     rows[0].status = 'failed'
     await after(60 * SECOND)
 
-    expect(card().offers()).toEqual([CANCEL])
+    expect(card().offers()).toEqual([REMOVE])
   })
 })
 
 describe('the refresh button of a row that is uploaded', () => {
+  // A row without its metadata cannot delete its asset, so its remove from the queue comes along, as in the library.
   it('is there at once when the row has an error', async () => {
     const { card } = await mountQueue([queueRow({ status: 'uploaded', error: error('Metadata could not be loaded.') })])
 
-    expect(card().offers()).toEqual([REFRESH])
+    expect(card().offers()).toEqual([REFRESH, REMOVE])
   })
 
   it('is there the moment a row that was under way is settled with an error', async () => {
@@ -202,7 +288,7 @@ describe('the refresh button of a row that is uploaded', () => {
     rows[0].status = 'uploaded'
     await nextTick()
 
-    expect(card().offers()).toEqual([REFRESH])
+    expect(card().offers()).toEqual([REFRESH, REMOVE])
   })
 
   // The error is read when the status changes.
@@ -343,7 +429,6 @@ describe('the delete button of a row', () => {
     ['an uploaded row without its metadata', { status: 'uploaded' }, false],
     ['a row that is processing', { status: 'processing' }, false],
     ['a row that waits', { status: 'waiting', assetId: null, fileId: null }, false],
-    ['a failed row', { status: 'failed', error: error('', 'unknown') }, false],
   ]
 
   it.each(states)('is there for %s, and whether it can be pressed', async (_name, over, enabled) => {
@@ -373,7 +458,7 @@ describe('a mass-edit row whose file failed and was then processed after all', (
     server.asset(assetDetail('asset-1'))
     store.queueItemFailed('asset-1', 'unknown', 'file-1')
     await nextTick()
-    expect([rows[0].status, card().button(EDIT)?.disabled, card().button(CANCEL)]).toEqual([
+    expect([rows[0].status, card().button(EDIT)?.disabled, card().button(REMOVE)]).toEqual([
       'failed',
       true,
       expect.anything(),
@@ -383,7 +468,7 @@ describe('a mass-edit row whose file failed and was then processed after all', (
     await after(SECOND)
 
     expect([rows[0].status, rows[0].canEditMetadata, rows[0].keywords]).toEqual(['uploaded', true, ['typed']])
-    expect(card().button(CANCEL)).toBeNull()
+    expect([card().button(CANCEL), card().button(REMOVE)]).toEqual([null, null])
     expect(card().button(EDIT)?.disabled).toBe(false)
     expect(card().button(DELETE)?.disabled).toBe(false)
     expect(card().error()).toBeNull()
