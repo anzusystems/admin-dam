@@ -7,8 +7,9 @@ import type { FakeDam } from '@/test/support/fakeDam'
 import { eventually, startUploadUi, stopUploadUi } from '@/test/support/uploadUi'
 
 /*
- * #88055: imageadmin cannot draw the 1920 px wide detail of a picture over four widths tall (20×2000 px gave a 500).
- * Every picture admin-dam builds from the detail link asks for the picture 600 px high instead, through the library.
+ * #88055: imageadmin cannot draw the 1920 px wide detail of a picture over about 34 widths tall, over the JPEG limit of
+ * 65 500 px (20×2000 px gave a 500). Every picture admin-dam builds from the detail link asks for a picture over four
+ * widths tall 600 px high instead, through the library.
  */
 
 let server: FakeDam
