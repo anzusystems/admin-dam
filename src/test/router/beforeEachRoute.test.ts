@@ -1,4 +1,4 @@
-import { RELOAD_VETO_GRACE } from '@anzusystems/common-admin'
+import { RELOAD_VETO_GRACE, errorText } from '@anzusystems/common-admin'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { START_LOCATION } from 'vue-router'
@@ -98,7 +98,7 @@ describe('the route guard', () => {
     const errors = takeConsole('error')
 
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toEqual(failedAt)
-    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', errorText(failure)]])
   })
 
   it('gives the error page of a failed start-up the address that failed to open', async () => {
@@ -140,7 +140,7 @@ describe('the route guard', () => {
     // Answering the navigation here would skip the guard below on one failed configuration load.
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toBe('/unauthorized')
     expect(checkAbility).toHaveBeenCalledTimes(1)
-    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', errorText(failure)]])
   })
 
   it('does not throw a running application away over one failed load', async () => {
@@ -153,7 +153,7 @@ describe('the route guard', () => {
     // The error page recovers with a full reload, which would drop the upload queue.
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toBeUndefined()
     expect(checkAbility).toHaveBeenCalledTimes(1)
-    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', errorText(failure)]])
   })
 
   it('lets the error page itself through', async () => {
@@ -174,7 +174,7 @@ describe('the route guard', () => {
     expect(await beforeEachRoute(protectedRoute, fromNowhere)).toEqual(failedAt)
     expect(await beforeEachRoute({ ...failedAt, meta: { requiresAuth: false } } as never, fromNowhere)).toBeUndefined()
     expect(loadDamPubConfig).toHaveBeenCalledTimes(1)
-    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', failure]])
+    expect(errors()).toEqual([['beforeEachRoute: public configuration failed to load', errorText(failure)]])
   })
 
   // Its retry opens the failed page as a document, which loads the configuration itself.

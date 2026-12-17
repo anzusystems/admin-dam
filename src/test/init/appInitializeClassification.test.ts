@@ -4,6 +4,7 @@ import {
   AnzuApiTimeoutError,
   AnzuFatalError,
   AuthUnavailableError,
+  errorText,
 } from '@anzusystems/common-admin'
 import { AxiosError, CanceledError } from 'axios'
 import type { AxiosResponse } from 'axios'
@@ -102,7 +103,23 @@ describe('a private configuration that will not load', () => {
     const errors = takeConsole('error')
 
     expect(await createAppInitialize(route())).toBe('/error')
-    expect(errors()).toEqual([['appInitialize: private configuration failed to load', CONFIG_REJECTION]])
+    expect(errors()).toEqual([['appInitialize: private configuration failed to load', errorText(CONFIG_REJECTION)]])
+  })
+})
+
+describe('notifications that will not start', () => {
+  it('do not stop the start-up', async () => {
+    const { createAppInitialize, useAppInitialize } = await load()
+    const { initAppNotificationListeners } = await import('@/domains/system/composables/appNotificationListeners')
+    const failure = new SyntaxError('Invalid URL')
+    vi.mocked(initAppNotificationListeners).mockImplementationOnce(() => {
+      throw failure
+    })
+    const errors = takeConsole('error')
+
+    expect(await createAppInitialize(route())).toBeUndefined()
+    expect(useAppInitialize().isAppInitialized()).toBe(true)
+    expect(errors()).toEqual([['appInitialize: notification listeners failed to start', errorText(failure)]])
   })
 })
 

@@ -1,6 +1,7 @@
 import {
   RELOAD_VETO_GRACE,
   checkForNewVersion,
+  errorText,
   isDefined,
   useDamConfigState,
   useDamConfigStore,
@@ -54,7 +55,7 @@ export const beforeEachRoute = async (
        * Unhandled, this rejects the guard: an aborted navigation, and a blank page on the first one.
        * It is reachable because the library's `loadDamPrvConfig` clears this flag on every start-up.
        */
-      console.error('beforeEachRoute: public configuration failed to load', error)
+      console.error('beforeEachRoute: public configuration failed to load', errorText(error))
       /*
        * Only before the app is initialized. Returning here skips the guard below.
        * Once the app is up, a running upload queue is worth more than a full reload.

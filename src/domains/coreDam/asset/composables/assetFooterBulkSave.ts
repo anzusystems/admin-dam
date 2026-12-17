@@ -1,4 +1,4 @@
-import { isNull } from '@anzusystems/common-admin'
+import { errorText, isNull } from '@anzusystems/common-admin'
 import type { UploadQueueItem } from '@anzusystems/common-admin'
 
 import { fetchAsset, hasMetadataToSave } from '@/domains/coreDam/asset/api/assetApi'
@@ -33,7 +33,7 @@ export function useAssetFooterBulkSave() {
       if (assetDetailStore.isCurrentDetailRequest(detailRequest)) assetDetailStore.setAsset(res, detailRequest)
     } catch (error) {
       // The save itself succeeded, so the detail keeps its previous data.
-      console.error('assetFooterBulkSave: the asset of the detail could not be read again', error)
+      console.error('assetFooterBulkSave: the asset of the detail could not be read again', errorText(error))
     } finally {
       if (assetDetailStore.isCurrentDetailRequest(detailRequest)) assetDetailStore.hideLoader()
     }

@@ -15,6 +15,7 @@ import {
   cloneDeep,
   createUploadQueueCore,
   damFileTypeFix,
+  errorText,
   getAssetTypeByMimeType,
   isNull,
   isUndefined,
@@ -494,7 +495,7 @@ export const useUploadQueuesStore = defineStore('damUploadQueuesStore', () => {
     }
     // Fire-and-forget. Without this catch a rejection leaves every fetched item on `Loading`.
     fetchLazyAdditionalMetadata(queueId, assetIds).catch((error) => {
-      console.error('uploadQueue: additional metadata could not be loaded', error)
+      console.error('uploadQueue: additional metadata could not be loaded', errorText(error))
       failStillLoading(queueId, assetIds)
     })
   }
@@ -638,7 +639,7 @@ export const useUploadQueuesStore = defineStore('damUploadQueuesStore', () => {
     // Skip if the row was removed meanwhile.
     if (!queues.value[queueId]?.items.some((item) => item.assetId === assetId)) return
     fetchLazyAdditionalMetadata(queueId, [assetId]).catch((error) => {
-      console.error('uploadQueue: additional metadata could not be read again', error)
+      console.error('uploadQueue: additional metadata could not be read again', errorText(error))
       failStillLoading(queueId, [assetId])
     })
   }

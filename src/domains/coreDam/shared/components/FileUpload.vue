@@ -2,6 +2,7 @@
 import {
   arrayFlatten,
   arrayFromArgs,
+  errorText,
   isArray,
   useAlerts,
   useDropzoneGlobalDragState,
@@ -140,7 +141,7 @@ const collectRead = (results: SettledEntry[]): (File | File[])[] => {
   const read: (File | File[])[] = []
   results.forEach((result) => {
     if (result.read) read.push(result.value)
-    else console.error('FileUpload: a dropped entry could not be read', result.reason)
+    else console.error('FileUpload: a dropped entry could not be read', errorText(result.reason))
   })
 
   return read

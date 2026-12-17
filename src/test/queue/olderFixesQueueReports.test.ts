@@ -1,3 +1,4 @@
+import { errorText } from '@anzusystems/common-admin'
 import type { AssetDetailItemDto, UploadQueueItem } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -271,7 +272,7 @@ describe('the queues emptied by their reset', () => {
     await vi.advanceTimersByTimeAsync(0)
     const [left] = store.getQueueItems(EDIT)
     expect([left.status, left.error.message]).toEqual(['failed', sk.system.uploadErrors.metadataUnavailable])
-    expect(errors()).toEqual([['uploadQueue: additional metadata could not be loaded', down]])
+    expect(errors()).toEqual([['uploadQueue: additional metadata could not be loaded', errorText(down)]])
 
     store.reset()
     const [row] = seedQueue(store, EDIT, [

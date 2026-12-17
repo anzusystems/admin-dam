@@ -1,4 +1,4 @@
-import { modifyLanguageSettings } from '@anzusystems/common-admin'
+import { errorText, modifyLanguageSettings } from '@anzusystems/common-admin'
 import type { LanguageCode } from '@anzusystems/common-admin'
 import { ref } from 'vue'
 
@@ -24,7 +24,7 @@ export const initLoadLanguageMessages = async () => {
       initLanguageMessagesLoaded.value = true
       return true
     } catch (e) {
-      console.error('Unable to load language translation messages.', e)
+      console.error('Unable to load language translation messages.', errorText(e))
       return false
     }
   }

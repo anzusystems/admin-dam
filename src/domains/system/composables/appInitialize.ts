@@ -1,6 +1,7 @@
 import {
   AuthUnavailableError,
   DamAssetType,
+  errorText,
   isAnzuApiCancelledError,
   isAnzuApiTimeoutError,
   isDefined,
@@ -119,7 +120,7 @@ async function runAppInitialize(to: RouteLocationNormalized): Promise<Navigation
   }
   if (configLoad.status === 'rejected') {
     // The user is readable, so this is not an outage. The rejection does not say what it is.
-    console.error('appInitialize: private configuration failed to load', configLoad.reason)
+    console.error('appInitialize: private configuration failed to load', errorText(configLoad.reason))
 
     return ERROR_PATH
   }
@@ -166,7 +167,7 @@ async function runAppInitialize(to: RouteLocationNormalized): Promise<Navigation
   try {
     initAppNotificationListeners()
   } catch (error) {
-    console.error('appInitialize: notification listeners failed to start', error)
+    console.error('appInitialize: notification listeners failed to start', errorText(error))
   }
   initialized.value = true
 
