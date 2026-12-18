@@ -2,7 +2,7 @@ import App from '@/App.vue'
 // Vuetify's stylesheets (with MDI icons) load before common-admin's.
 // The `@layer` statements in index.html order the layers, but import order still matters for unlayered rules.
 // The comment after this block keeps import sorting out of it.
-import { AnzuSystemsCommonAdmin, loadCommonFonts } from '@anzusystems/common-admin'
+import { AnzuSystemsCommonAdmin, installErrorText, loadCommonFonts } from '@anzusystems/common-admin'
 import type { PluginOptions } from '@anzusystems/common-admin'
 
 import { vuetify } from '@/plugins/vuetify'
@@ -75,6 +75,7 @@ loadEnvConfig(() => {
       ],
     })
   }
+  installErrorText(app)
 
   app.mount('#app')
 })
