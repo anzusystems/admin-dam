@@ -1,4 +1,4 @@
-import { UploadQueueItemStatus } from '@anzusystems/common-admin'
+import { UploadQueueItemStatus, errorText } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
@@ -130,7 +130,7 @@ describe('assets picked for mass edit', () => {
     // Overlapping selections fetch the same asset twice.
     // In order, the second fetch has the metadata the first one warned about, so the warning must go.
     expect(itemsOf(store as never)[0].error.hasError).toBe(false)
-    expect(errors()).toEqual([[LOAD_FAILED, down]])
+    expect(errors()).toEqual([[LOAD_FAILED, errorText(down)]])
   })
 
   it('fails all of them when the metadata call itself does', async () => {
@@ -146,7 +146,7 @@ describe('assets picked for mass edit', () => {
     // Fire-and-forget: a rejection here used to leave every item being fetched on `Loading`.
     const statuses = itemsOf(store as never).map((item) => item.status)
     expect(statuses).toEqual([UploadQueueItemStatus.Failed, UploadQueueItemStatus.Failed])
-    expect(errors()).toEqual([[LOAD_FAILED, down]])
+    expect(errors()).toEqual([[LOAD_FAILED, errorText(down)]])
   })
 })
 
@@ -253,7 +253,7 @@ describe('an asset picked for mass edit whose file the server may still be proce
       [],
     ],
     ['answered without the asset', (answer) => answer([]), []],
-    ['failed', (_answer, fail) => fail(batchDown), [[LOAD_FAILED, batchDown]]],
+    ['failed', (_answer, fail) => fail(batchDown), [[LOAD_FAILED, errorText(batchDown)]]],
   ])(
     'keeps the form the metadata notification gave it, and what was typed into it, when its batch then %s',
     async (_how, endBatch, logged) => {
@@ -529,6 +529,6 @@ describe('mass operations on assets picked for mass edit', () => {
       [undefined, [], []],
       [undefined, [], []],
     ])
-    expect(errors()).toEqual([[LOAD_FAILED, down]])
+    expect(errors()).toEqual([[LOAD_FAILED, errorText(down)]])
   })
 })

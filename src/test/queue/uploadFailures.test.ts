@@ -1,3 +1,4 @@
+import { errorText } from '@anzusystems/common-admin'
 import type { DamAssetTypeType, UploadQueueItem } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -319,7 +320,7 @@ describe('a chunk the server refuses', () => {
     store.processUpload(QUEUE)
     await vi.advanceTimersByTimeAsync(EVERY_RETRY)
     stopWatching()
-    expect(errors()).toEqual(Array.from({ length: 4 }, () => ['[common-admin]', badRequest]))
+    expect(errors()).toEqual(Array.from({ length: 4 }, () => ['[common-admin]', errorText(badRequest)]))
 
     expect(texts).toEqual([sk.system.uploadErrors.unknownError])
     expect(chunks).toBe(4)
