@@ -1,4 +1,4 @@
-import { AssetFileFailReason, UploadQueueItemStatus, UploadQueueItemType } from '@anzusystems/common-admin'
+import { AssetFileFailReason, UploadQueueItemStatus, UploadQueueItemType, errorText } from '@anzusystems/common-admin'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -466,7 +466,7 @@ describe('settling one item', () => {
 
     expect(item.status).toBe(UploadQueueItemStatus.Uploaded)
     expect(item.isDuplicate).toBe(true)
-    expect(errors()).toEqual([['uploadQueue: the duplicated file could not be read', gone]])
+    expect(errors()).toEqual([['uploadQueue: the duplicated file could not be read', errorText(gone)]])
   })
 })
 

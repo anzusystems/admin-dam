@@ -146,8 +146,11 @@ describe('the author chip', () => {
     expect(chip.text()).toBe('#' + chip.id)
     expect(chip.spinning()).toBe(false)
     expect(errors()).toEqual([
-      [`Api error: /adm/v1/author/ext-system/1/search?limit=1&offset=0&order[id]=asc&id=${chip.id}`, expect.any(Error)],
-      ['[common-admin]', expect.any(Error)],
+      [
+        `Api error: /adm/v1/author/ext-system/1/search?limit=1&offset=0&order[id]=asc&id=${chip.id}`,
+        expect.stringContaining('Error: the server is down'),
+      ],
+      ['[common-admin]', expect.stringContaining('Error: the server is down')],
     ])
   })
 

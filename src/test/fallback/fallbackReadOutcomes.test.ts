@@ -174,8 +174,8 @@ describe('a read that finds the file a duplicate', () => {
     expect([row.fileId, row.duplicateAssetId]).toEqual(['file-1', null])
     // The library writes the failed request down, and the store what it could not read.
     expect(errors()).toEqual([
-      ['Api error: /adm/v1/image/file-origin', expect.any(Error)],
-      ['uploadQueue: the duplicated file could not be read', expect.any(Error)],
+      ['Api error: /adm/v1/image/file-origin', expect.stringContaining('Error: the origin file is gone')],
+      ['uploadQueue: the duplicated file could not be read', expect.stringContaining('Error: the origin file is gone')],
     ])
   })
 })
